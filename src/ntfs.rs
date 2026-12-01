@@ -778,6 +778,9 @@ pub fn build_tree(mut recs: Vec<Rec>, root_rec: u32, root_name: &str, sep: char,
         visited[root_rec as usize] = true;
     }
     while let Some((rno, nid)) = queue.pop_front() {
+        if rno as usize >= max_no {
+            continue;
+        }
         let (a, b) = (start[rno as usize] as usize, start[rno as usize + 1] as usize);
         for &ri in &kids[a..b] {
             let r = &recs[ri as usize];
@@ -1138,7 +1141,7 @@ mod helper_e2e {
         let pw = std::env::var("WT_SUDO_PW").unwrap();
         let opts = crate::scan::ScanOptions { elevation: crate::scan::Elevation::Sudo(pw), ..Default::default() };
         let t = std::time::Instant::now();
-        let res = crate::scan::scan(&[mount.clone()], &opts, Default::default());
+        let res = crate::scan::scan(std::slice::from_ref(&mount), &opts, Default::default());
         println!("used_mft {} cancelled {} note {:?} nodes {} in {:?}", res.used_mft, res.cancelled, res.note, res.tree.nodes.len(), t.elapsed());
         assert!(res.used_mft && !res.cancelled);
         // Wrong password must not fall back to a slow walk.

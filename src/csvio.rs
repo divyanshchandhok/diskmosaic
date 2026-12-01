@@ -191,7 +191,7 @@ pub fn export(tree: &Tree, ids: &[NodeId], recursive: bool, o: &ExportOptions, p
         if recursive && is_dir && (o.max_depth == 0 || depth + 1 < o.max_depth) {
             let mut kids: Vec<NodeId> = tree.kids(id).to_vec();
             match o.sort_by {
-                1 => kids.sort_by(|a, b| tree.name(*a).to_lowercase().cmp(&tree.name(*b).to_lowercase())),
+                1 => kids.sort_by_key(|a| tree.name(*a).to_lowercase()),
                 2 => kids.sort_by(|a, b| tree.nodes[*b as usize].mtime.cmp(&tree.nodes[*a as usize].mtime)),
                 _ => {}
             }
@@ -213,8 +213,8 @@ pub fn export_file_types(tree: &Tree, path: &Path, tsv: bool, sort_by: u8) -> io
     let mut stats = tree.ext_stats.clone();
     match sort_by {
         1 => stats.sort_by(|a, b| tree.exts.names[a.ext as usize].cmp(&tree.exts.names[b.ext as usize])),
-        2 => stats.sort_by(|a, b| b.files.cmp(&a.files)),
-        3 => stats.sort_by(|a, b| b.alloc.cmp(&a.alloc)),
+        2 => stats.sort_by_key(|s| std::cmp::Reverse(s.files)),
+        3 => stats.sort_by_key(|s| std::cmp::Reverse(s.alloc)),
         _ => {}
     }
     for s in &stats {
@@ -280,6 +280,13 @@ pub fn import(path: &Path, progress: Option<&crate::scan::Progress>) -> io::Resu
         if rd.read_line(&mut line)? == 0 {
             break;
         }
+        // A quoted field may span lines (file names can contain newlines):
+        // keep reading while a quote is still open.
+        while line.bytes().filter(|&b| b == b'"').count() % 2 == 1 {
+            if rd.read_line(&mut line)? == 0 {
+                break;
+            }
+        }
         let l = line.trim_end_matches(['\r', '\n']).trim_start_matches('\u{feff}');
         if l.is_empty() {
             continue;
@@ -312,19 +319,22 @@ pub fn import(path: &Path, progress: Option<&crate::scan::Progress>) -> io::Resu
         if full.is_empty() {
             continue;
         }
-        if tree.volume.total == 0 {
-            if let Ok(v) = get("DRIVECAPACITY").trim().parse::<u64>() {
-                tree.volume.total = v;
-                tree.volume.free = get("FREESPACE").trim().parse().unwrap_or(0);
-                tree.volume.reserved = get("RESERVEDSPACE").trim().parse().unwrap_or(0);
-            }
+        if tree.volume.total == 0
+            && let Ok(v) = get("DRIVECAPACITY").trim().parse::<u64>()
+        {
+            tree.volume.total = v;
+            tree.volume.free = get("FREESPACE").trim().parse().unwrap_or(0);
+            tree.volume.reserved = get("RESERVEDSPACE").trim().parse().unwrap_or(0);
         }
         let is_dir = full.ends_with('\\') || full.ends_with('/');
-        if tree.roots.is_empty() || (is_dir && !dir_map.contains_key(full.trim_end_matches(['\\', '/']))) && find_parent(&dir_map, full).is_none() {
+        // A folder row with no known parent starts a new root. File rows
+        // never do: exports without folder rows (`/exportfolders=0`) get
+        // their folders created on demand below.
+        if is_dir && (tree.roots.is_empty() || (!dir_map.contains_key(full.trim_end_matches(['\\', '/'])) && find_parent(&dir_map, full).is_none())) {
             // A new root.
             let sep = if full.contains('\\') { '\\' } else { '/' };
             tree.path_sep = sep;
-            let name = if is_dir { full.to_string() } else { full.to_string() };
+            let name = full.to_string();
             let mut rn = name.trim_end_matches(['\\', '/']).to_string();
             if rn.is_empty() || rn.ends_with(':') {
                 rn = name.clone();
@@ -342,6 +352,9 @@ pub fn import(path: &Path, progress: Option<&crate::scan::Progress>) -> io::Resu
         }
         let trimmed = full.trim_end_matches(['\\', '/']);
         let Some((parent_path, name)) = trimmed.rsplit_once(['\\', '/']) else { continue };
+        if tree.roots.is_empty() {
+            tree.path_sep = if full.contains('\\') { '\\' } else { '/' };
+        }
         let name = if is_dir { name } else { name.strip_suffix('.').unwrap_or(name) };
         let parent = match dir_map.get(parent_path) {
             Some(&p) => p,
@@ -462,6 +475,18 @@ mod tests {
         assert!(t2.find_path("/data/odd.").is_some(), "trailing-dot name round-trips");
         assert!(t2.find_path("/data/.gitignore").is_some(), "dot-file round-trips");
         assert_eq!(t2.nodes[t2.find_path("/data/a, b/x.txt").unwrap() as usize].mtime, 1_700_000_000);
+        let _ = std::fs::remove_file(&p);
+
+        // Files only (`/exportfolders=0`), with a newline inside a name.
+        t.add_node(r, "two\nlines.txt", Node { size: 3, ..Default::default() });
+        t.finalize();
+        export(&t, &t.roots.clone(), true, &ExportOptions { folders: false, ..Default::default() }, &p, None).unwrap();
+        let t3 = import(&p, None).unwrap();
+        assert_eq!(t3.roots.len(), 1);
+        assert_eq!(t3.path(t3.roots[0]), "/data");
+        assert_eq!(t3.total_size(), 124);
+        assert!(t3.find_path("/data/a, b/x.txt").is_some());
+        assert!(t3.find_path("/data/two\nlines.txt").is_some());
         let _ = std::fs::remove_file(p);
     }
 }

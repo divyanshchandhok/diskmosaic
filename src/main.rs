@@ -43,7 +43,7 @@ impl Cli {
                 Some(b) if !b.is_empty() && !std::path::Path::new(a).exists() => {
                     let (k, v) = match b.split_once('=') {
                         Some((k, v)) => (k.to_string(), v.to_string()),
-                        None if a.starts_with("--") && i + 1 < args.len() && !args[i + 1].starts_with('-') && !args[i + 1].starts_with('/') => {
+                        None if a.starts_with("--") && i + 1 < args.len() && takes_separate_value(b, &args[i + 1]) => {
                             i += 1;
                             (b.to_string(), args[i].clone())
                         }
@@ -71,6 +71,20 @@ impl Cli {
     }
 }
 
+/// Whether `--name next` should read `next` as the option's value. Values
+/// that look like absolute paths are taken only by options that name a file,
+/// so `--nomft /home` still scans `/home`.
+fn takes_separate_value(name: &str, next: &str) -> bool {
+    if next.starts_with('-') {
+        return false;
+    }
+    if let Some(rest) = next.strip_prefix('/') {
+        let file_opt = matches!(name.to_lowercase().as_str(), "export" | "import" | "treemapimagefile");
+        return file_opt && !is_opt_name(rest);
+    }
+    true
+}
+
 /// A leading '/' introduces an option only for known option names, so that
 /// absolute Unix paths still work as scan targets.
 fn is_opt_name(b: &str) -> bool {
@@ -79,7 +93,7 @@ fn is_opt_name(b: &str) -> bool {
         || k.starts_with("filter")
         || k.starts_with("treemap")
         || k.starts_with("sortby")
-        || matches!(k.as_str(), "admin" | "nomft" | "threads" | "help" | "?" | "version" | "scan")
+        || matches!(k.as_str(), "admin" | "nomft" | "threads" | "help" | "?" | "version" | "scan" | "import")
 }
 
 const HELP: &str = "\
@@ -160,7 +174,14 @@ fn main() {
     if raw.first().map(String::as_str) == Some("--install-ntfs-access") {
         std::process::exit(helper_install_ntfs_access());
     }
-    let cli = Cli::parse(std::env::args().skip(1));
+    let mut cli = Cli::parse(std::env::args().skip(1));
+    // Relative scan targets become absolute so exported paths and file
+    // actions don't depend on the working directory.
+    for p in cli.paths.iter_mut() {
+        if let Ok(a) = std::path::absolute(&*p) {
+            *p = a;
+        }
+    }
     if cli.get("help").is_some() || cli.get("?").is_some() || cli.get("h").is_some() {
         print!("{HELP}");
         return;
@@ -170,7 +191,13 @@ fn main() {
         return;
     }
     if cli.flag("admin", false) && !actions::is_elevated() {
-        let rest: Vec<String> = std::env::args().skip(1).filter(|a| !a.to_lowercase().contains("admin")).collect();
+        let rest: Vec<String> = std::env::args()
+            .skip(1)
+            .filter(|a| {
+                let k = a.trim_start_matches(['-', '/']).split('=').next().unwrap_or("").to_lowercase();
+                !(a.starts_with(['-', '/']) && k == "admin")
+            })
+            .collect();
         if actions::restart_elevated(&rest).is_ok() {
             return;
         }
@@ -332,7 +359,6 @@ fn headless(cli: &Cli) -> i32 {
                 use_mft: !cli.flag("nomft", false),
                 threads: cli.num("threads", 0) as usize,
                 elevation: if std::io::IsTerminal::is_terminal(&std::io::stdin()) { scan::Elevation::SudoTty } else { scan::Elevation::None },
-                ..Default::default()
             };
             let res = scan::scan(&roots, &opts, Arc::new(scan::Progress::default()));
             if let Some(n) = &res.note {
@@ -447,5 +473,12 @@ mod tests {
         assert!(!c.flag("exportfolders", true));
         assert_eq!(c.num("sortby", 0), 1);
         assert_eq!(c.get("filter"), Some("*.txt"));
+
+        let a = ["--export", "/tmp/out.csv", "--nomft", "/home", "/import=/x/y.csv"].map(String::from);
+        let c = Cli::parse(a.into_iter());
+        assert_eq!(c.get("export"), Some("/tmp/out.csv"));
+        assert!(c.flag("nomft", false));
+        assert_eq!(c.get("import"), Some("/x/y.csv"));
+        assert_eq!(c.paths, vec![PathBuf::from("/home")]);
     }
 }
