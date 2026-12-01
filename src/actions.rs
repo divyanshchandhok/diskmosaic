@@ -9,6 +9,8 @@ pub fn open_path(p: &Path) -> io::Result<()> {
 }
 
 /// Show the item in the platform file manager (selecting it when possible).
+// Each platform block returns early; on the others the `return` is the tail.
+#[allow(clippy::needless_return)]
 pub fn reveal(p: &Path) -> io::Result<()> {
     #[cfg(windows)]
     {
@@ -60,6 +62,8 @@ pub fn file_uri(p: &Path) -> String {
 }
 
 /// Open a terminal / command prompt in the folder.
+// Each platform block returns early; on the others the `return` is the tail.
+#[allow(clippy::needless_return)]
 pub fn terminal_here(dir: &Path) -> io::Result<()> {
     let dir = if dir.is_dir() { dir.to_path_buf() } else { dir.parent().map(Path::to_path_buf).unwrap_or_default() };
     #[cfg(windows)]
@@ -144,6 +148,9 @@ pub fn delete_permanently(p: &Path) -> io::Result<()> {
 }
 
 pub fn rename(p: &Path, new_name: &str) -> io::Result<PathBuf> {
+    if new_name.is_empty() || new_name == "." || new_name == ".." || new_name.contains(['/', '\\', '\0']) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "Names can't be empty or contain slashes"));
+    }
     let np = p.with_file_name(new_name);
     if np.exists() {
         return Err(io::Error::new(io::ErrorKind::AlreadyExists, "A file with that name already exists"));
@@ -254,6 +261,8 @@ pub fn is_elevated() -> bool {
 }
 
 /// Relaunch this program with administrator / root rights.
+// Each platform block returns early; on the others the `return` is the tail.
+#[allow(clippy::needless_return)]
 pub fn restart_elevated(args: &[String]) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     #[cfg(windows)]
