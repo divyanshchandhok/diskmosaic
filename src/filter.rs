@@ -277,7 +277,10 @@ fn parse_item(raw: &str, full_path: bool) -> Option<Item> {
         let body = s[1..].strip_suffix('\\').unwrap_or(&s[1..]);
         let body = strip_quotes(body).0;
         if let Ok(re) = regex::bytes::RegexBuilder::new(body).case_insensitive(true).build() {
-            return Some(Item { not, kind: Kind::Regex(re), path: full_path || body.contains(sep) });
+            // A path separator makes it a full-path match. On Windows `\` is
+            // also the regex escape, so only an escaped one (`\\`) counts.
+            let has_sep = body.contains('/') || (sep == '\\' && body.contains("\\\\"));
+            return Some(Item { not, kind: Kind::Regex(re), path: full_path || has_sep });
         }
     }
     let wild = s.contains(['*', '?']);
