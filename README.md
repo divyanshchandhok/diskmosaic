@@ -2,6 +2,9 @@
 
 # DiskMosaic
 
+[![CI](https://github.com/divyanshchandhok/diskmosaic/actions/workflows/ci.yml/badge.svg)](https://github.com/divyanshchandhok/diskmosaic/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A fast disk space analyser for Linux, macOS and Windows, written in Rust.
 It's modelled on [WizTree](https://diskanalyzer.com): one quick scan, then a
 tree view, a cushion treemap and a searchable file list that all respond
@@ -61,8 +64,12 @@ alternate data streams), modification dates and attribute values all match.
 
 ## Install
 
-You'll need a recent stable Rust toolchain (edition 2024, so Rust 1.85 or
-later).
+Prebuilt binaries for Linux (x86_64), Windows (x86_64) and macOS (Apple
+Silicon) are attached to each [release](https://github.com/divyanshchandhok/diskmosaic/releases).
+
+To build from source you'll need Rust 1.95 or later. On Linux you'll also
+need the GTK 3 and xkbcommon development headers (`libgtk-3-dev
+libxkbcommon-dev` on Debian/Ubuntu, `gtk3 libxkbcommon` on Arch).
 
 ```sh
 git clone https://github.com/divyanshchandhok/diskmosaic
@@ -83,6 +90,27 @@ the system allocator instead.
 Settings are stored in your platform's config directory. For a portable
 setup, create an empty `diskmosaic.json` next to the executable and it will
 be used instead.
+
+## How it works
+
+- **Flat index** (`src/model.rs`): every file and folder is a fixed-size
+  `Node` in one `Vec`, addressed by a `u32` id. Names live in one byte
+  arena (plus a lower-cased copy for search), and children are stored in a
+  CSR-style index pre-sorted by size, so the views never sort at draw time.
+- **Parallel walker** (`src/scan.rs`): directory reads run on a thread pool
+  while a single collector appends results, so parents always precede their
+  children and aggregation is one reverse pass. Hard links are counted once,
+  and btrfs subvolumes are treated as part of the same volume.
+- **MFT reader** (`src/ntfs.rs`): parses the NTFS boot sector, applies
+  update-sequence fixups, decodes data runs and attribute lists, and builds
+  the tree straight from FILE records. On Linux the only code that runs as
+  root is a small helper that streams raw MFT bytes to the unprivileged UI.
+- **Cushion treemap** (`src/treemap.rs`): squarified layout plus
+  van Wijk/van de Wetering cushion shading, rendered in parallel horizontal
+  bands on the CPU.
+- **Live updates** (`src/ui/monitor.rs`): file system events are coalesced
+  and only the affected folders are rescanned and grafted back into the
+  index.
 
 ## Command line
 
