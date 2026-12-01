@@ -79,8 +79,22 @@ pub fn terminal_here(dir: &Path) -> io::Result<()> {
             candidates.push(t);
         }
         for t in [
-            "x-terminal-emulator", "xdg-terminal-exec", "gnome-terminal", "konsole", "kgx", "ptyxis", "alacritty",
-            "kitty", "foot", "wezterm", "ghostty", "xfce4-terminal", "tilix", "terminator", "lxterminal", "xterm",
+            "x-terminal-emulator",
+            "xdg-terminal-exec",
+            "gnome-terminal",
+            "konsole",
+            "kgx",
+            "ptyxis",
+            "alacritty",
+            "kitty",
+            "foot",
+            "wezterm",
+            "ghostty",
+            "xfce4-terminal",
+            "tilix",
+            "terminator",
+            "lxterminal",
+            "xterm",
         ] {
             candidates.push(t.to_string());
         }
@@ -149,10 +163,7 @@ pub fn clipboard_files(paths: &[PathBuf], cut: bool) -> Result<(), String> {
         let gnome = format!("{}\n{}", if cut { "cut" } else { "copy" }, uris.join("\n"));
         let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some();
         let tries: Vec<(&str, Vec<&str>, String)> = if wayland {
-            vec![
-                ("wl-copy", vec!["--type", "x-special/gnome-copied-files"], gnome.clone()),
-                ("wl-copy", vec!["--type", "text/uri-list"], uris.join("\r\n")),
-            ]
+            vec![("wl-copy", vec!["--type", "x-special/gnome-copied-files"], gnome.clone()), ("wl-copy", vec!["--type", "text/uri-list"], uris.join("\r\n"))]
         } else {
             vec![
                 ("xclip", vec!["-selection", "clipboard", "-t", "x-special/gnome-copied-files"], gnome.clone()),
@@ -196,10 +207,8 @@ pub fn clipboard_files(paths: &[PathBuf], cut: bool) -> Result<(), String> {
 pub fn properties(p: &Path) -> bool {
     #[cfg(target_os = "macos")]
     {
-        let script = format!(
-            "tell application \"Finder\" to open information window of (POSIX file \"{}\" as alias)",
-            p.display().to_string().replace('"', "\\\"")
-        );
+        let script =
+            format!("tell application \"Finder\" to open information window of (POSIX file \"{}\" as alias)", p.display().to_string().replace('"', "\\\""));
         let _ = Command::new("osascript").args(["-e", &script, "-e", "tell application \"Finder\" to activate"]).spawn();
         return true;
     }

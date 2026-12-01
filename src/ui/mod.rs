@@ -522,11 +522,7 @@ impl App {
             }
             Cmd::SelectMultiple => self.dlg.open_multi(&self.s, &self.volumes),
             Cmd::SelectCsv => {
-                if let Some(p) = rfd::FileDialog::new()
-                    .set_title("Select CSV file")
-                    .add_filter("CSV file", &["csv", "tsv", "txt"])
-                    .pick_file()
-                {
+                if let Some(p) = rfd::FileDialog::new().set_title("Select CSV file").add_filter("CSV file", &["csv", "tsv", "txt"]).pick_file() {
                     self.set_source(Source::Csv(p));
                 }
             }
@@ -624,11 +620,7 @@ impl App {
                 }
             }
             Cmd::DeleteToTrash | Cmd::DeletePermanently => {
-                let ids: Vec<NodeId> = self
-                    .targets()
-                    .into_iter()
-                    .filter(|&i| self.tree.as_ref().map(|t| !t.is_root(i)).unwrap_or(false))
-                    .collect();
+                let ids: Vec<NodeId> = self.targets().into_iter().filter(|&i| self.tree.as_ref().map(|t| !t.is_root(i)).unwrap_or(false)).collect();
                 if !ids.is_empty() {
                     self.confirm = Some(Confirm::Delete { ids, permanent: cmd == Cmd::DeletePermanently });
                 }
@@ -761,13 +753,7 @@ impl App {
         let mut out = String::new();
         for id in self.targets() {
             let n = &t.nodes[id as usize];
-            out.push_str(&format!(
-                "{}\t{}\t{}\t{}\n",
-                t.path(id),
-                f.size(n.size),
-                f.size(n.alloc),
-                crate::format::date(n.mtime)
-            ));
+            out.push_str(&format!("{}\t{}\t{}\t{}\n", t.path(id), f.size(n.size), f.size(n.alloc), crate::format::date(n.mtime)));
         }
         out
     }
@@ -830,7 +816,9 @@ impl App {
                 }
                 self.tree_changed();
             }
-            Err(e) => self.error(&format!("Couldn't rename \"{}\"", p.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()), &e.to_string()),
+            Err(e) => {
+                self.error(&format!("Couldn't rename \"{}\"", p.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()), &e.to_string())
+            }
         }
     }
 
@@ -936,9 +924,7 @@ impl App {
         });
         // Copy/Cut arrive as events rather than key presses on some platforms.
         if !typing {
-            let (copy, cut) = ctx.input(|i| {
-                (i.events.iter().any(|e| matches!(e, egui::Event::Copy)), i.events.iter().any(|e| matches!(e, egui::Event::Cut)))
-            });
+            let (copy, cut) = ctx.input(|i| (i.events.iter().any(|e| matches!(e, egui::Event::Copy)), i.events.iter().any(|e| matches!(e, egui::Event::Cut))));
             if copy && !cmds.contains(&Cmd::Copy) {
                 cmds.push(Cmd::Copy);
             }
@@ -1013,34 +999,33 @@ impl eframe::App for App {
         }
 
         let pal = self.pal;
-        egui::CentralPanel::no_frame()
-            .show(ui, |ui| {
-                let r = ui.max_rect();
-                ui.painter().rect_filled(r, 0.0, pal.bg);
-                let inner = r.shrink2(egui::vec2(14.0, 10.0));
-                let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(inner));
-                if self.scan.is_some() && self.tree.is_none() {
-                    chrome::scanning_view(self, &mut cui);
-                } else {
-                    match self.tab {
-                        Tab::Tree => {
-                            if self.tree.is_some() {
-                                tree_view::show(self, &mut cui);
-                            } else {
-                                chrome::empty_state(self, &mut cui);
-                            }
+        egui::CentralPanel::no_frame().show(ui, |ui| {
+            let r = ui.max_rect();
+            ui.painter().rect_filled(r, 0.0, pal.bg);
+            let inner = r.shrink2(egui::vec2(14.0, 10.0));
+            let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+            if self.scan.is_some() && self.tree.is_none() {
+                chrome::scanning_view(self, &mut cui);
+            } else {
+                match self.tab {
+                    Tab::Tree => {
+                        if self.tree.is_some() {
+                            tree_view::show(self, &mut cui);
+                        } else {
+                            chrome::empty_state(self, &mut cui);
                         }
-                        Tab::Files => {
-                            if self.tree.is_some() {
-                                file_view::show(self, &mut cui);
-                            } else {
-                                chrome::empty_state(self, &mut cui);
-                            }
-                        }
-                        Tab::About => chrome::about(self, &mut cui),
                     }
+                    Tab::Files => {
+                        if self.tree.is_some() {
+                            file_view::show(self, &mut cui);
+                        } else {
+                            chrome::empty_state(self, &mut cui);
+                        }
+                    }
+                    Tab::About => chrome::about(self, &mut cui),
                 }
-            });
+            }
+        });
 
         dialogs::show_all(self, &ctx);
 

@@ -1,7 +1,7 @@
 //! Live file system monitoring: changed folders are re-read and patched into
 //! the in-memory tree, so the views stay current without a rescan.
 
-use crate::model::{Node, NodeId, Tree, flags, NONE};
+use crate::model::{NONE, Node, NodeId, Tree, flags};
 use crate::scan;
 use eframe::egui;
 use notify::{RecursiveMode, Watcher};
@@ -53,13 +53,7 @@ impl Monitor {
                 }
             })
             .ok()?;
-        Some(Monitor {
-            _watcher: slot,
-            rx,
-            pending: HashSet::new(),
-            last_event: Instant::now(),
-            ignore: Arc::new(Mutex::new(Vec::new())),
-        })
+        Some(Monitor { _watcher: slot, rx, pending: HashSet::new(), last_event: Instant::now(), ignore: Arc::new(Mutex::new(Vec::new())) })
     }
 
     /// Paths changed by the app itself (delete / rename) are already applied.
@@ -175,16 +169,8 @@ fn add_entry(tree: &mut Tree, dir: NodeId, path: &Path, e: &scan::RawEntry) {
         }
         return;
     }
-    let mut node = Node {
-        size: e.size,
-        alloc: e.alloc,
-        mtime: e.mtime,
-        atime: e.atime,
-        ctime: e.ctime,
-        file_id: e.file_id,
-        flags: e.flags,
-        ..Default::default()
-    };
+    let mut node =
+        Node { size: e.size, alloc: e.alloc, mtime: e.mtime, atime: e.atime, ctime: e.ctime, file_id: e.file_id, flags: e.flags, ..Default::default() };
     if e.is_dir {
         node.flags |= flags::DIR;
     }

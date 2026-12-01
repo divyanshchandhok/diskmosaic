@@ -76,7 +76,6 @@ impl Fmt {
             }
         }
     }
-
 }
 
 /// Windows has no historical time-zone data: for dates before the modern DST
@@ -89,12 +88,13 @@ fn standard_offset() -> chrono::FixedOffset {
     static OFF: std::sync::OnceLock<chrono::FixedOffset> = std::sync::OnceLock::new();
     *OFF.get_or_init(|| {
         let y = Local::now().year();
-        match (
-            Local.with_ymd_and_hms(y, 1, 15, 12, 0, 0).single(),
-            Local.with_ymd_and_hms(y, 7, 15, 12, 0, 0).single(),
-        ) {
+        match (Local.with_ymd_and_hms(y, 1, 15, 12, 0, 0).single(), Local.with_ymd_and_hms(y, 7, 15, 12, 0, 0).single()) {
             (Some(a), Some(b)) => {
-                if a.offset().local_minus_utc() <= b.offset().local_minus_utc() { *a.offset() } else { *b.offset() }
+                if a.offset().local_minus_utc() <= b.offset().local_minus_utc() {
+                    *a.offset()
+                } else {
+                    *b.offset()
+                }
             }
             _ => *Local::now().offset(),
         }
@@ -248,9 +248,7 @@ mod tests {
     /// import round trip bit for bit.
     #[test]
     fn win_attributes_roundtrip() {
-        for a in [
-            0x26u32, 0x40020, 0x80020, 0x2000_0026, 0x8000_0006, 0x1000_0026, 0x4000_0020,
-        ] {
+        for a in [0x26u32, 0x40020, 0x80020, 0x2000_0026, 0x8000_0006, 0x1000_0026, 0x4000_0020] {
             assert_eq!(win_attrs(from_win_attrs(a)), a, "{a:#x}");
         }
     }

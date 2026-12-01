@@ -5,7 +5,7 @@
 //! schedules the sub-directories it discovers. The collector only does
 //! cheap pushes, so throughput is bounded by the kernel, not by us.
 
-use crate::model::{Node, NodeId, Tree, VolumeStats, flags, NONE};
+use crate::model::{NONE, Node, NodeId, Tree, VolumeStats, flags};
 use crate::volumes;
 use crossbeam_channel::unbounded;
 use parking_lot::Mutex;
@@ -63,13 +63,7 @@ pub enum Elevation {
 
 impl Default for ScanOptions {
     fn default() -> Self {
-        ScanOptions {
-            one_filesystem: true,
-            use_mft: true,
-            mft_for_folders: false,
-            threads: 0,
-            elevation: Elevation::None,
-        }
+        ScanOptions { one_filesystem: true, use_mft: true, mft_for_folders: false, threads: 0, elevation: Elevation::None }
     }
 }
 
@@ -180,16 +174,8 @@ fn walk(roots: &[PathBuf], opts: &ScanOptions, progress: Arc<Progress>, start: I
     progress.expected.store(vol.used(), Ordering::Relaxed);
     tree.volume = vol;
 
-    let threads = if opts.threads > 0 {
-        opts.threads
-    } else {
-        (std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4) * 2).clamp(4, 64)
-    };
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(threads)
-        .thread_name(|i| format!("scan-{i}"))
-        .build()
-        .expect("thread pool");
+    let threads = if opts.threads > 0 { opts.threads } else { (std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4) * 2).clamp(4, 64) };
+    let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).thread_name(|i| format!("scan-{i}")).build().expect("thread pool");
 
     let (tx, rx) = unbounded::<DirMsg>();
     let mut outstanding: usize = 0;
@@ -246,16 +232,8 @@ fn walk(roots: &[PathBuf], opts: &ScanOptions, progress: Arc<Progress>, start: I
         let mut dirs = 0u64;
         let mut bytes = 0u64;
         for e in msg.entries {
-            let mut node = Node {
-                size: e.size,
-                alloc: e.alloc,
-                mtime: e.mtime,
-                atime: e.atime,
-                ctime: e.ctime,
-                file_id: e.file_id,
-                flags: e.flags,
-                ..Default::default()
-            };
+            let mut node =
+                Node { size: e.size, alloc: e.alloc, mtime: e.mtime, atime: e.atime, ctime: e.ctime, file_id: e.file_id, flags: e.flags, ..Default::default() };
             if e.is_dir {
                 node.flags |= flags::DIR;
                 node.size = 0;
@@ -295,13 +273,7 @@ fn walk(roots: &[PathBuf], opts: &ScanOptions, progress: Arc<Progress>, start: I
     ScanResult { tree, elapsed: start.elapsed().as_secs_f64(), cancelled, used_mft: false, note }
 }
 
-fn spawn_read(
-    pool: &rayon::ThreadPool,
-    tx: crossbeam_channel::Sender<DirMsg>,
-    dir: NodeId,
-    path: PathBuf,
-    progress: Arc<Progress>,
-) {
+fn spawn_read(pool: &rayon::ThreadPool, tx: crossbeam_channel::Sender<DirMsg>, dir: NodeId, path: PathBuf, progress: Arc<Progress>) {
     pool.spawn(move || {
         if progress.cancelled() {
             let _ = tx.send(DirMsg { dir, path, entries: Vec::new(), denied: false });
@@ -387,11 +359,7 @@ pub mod platform {
     #[cfg(unix)]
     fn created_unix(m: &std::fs::Metadata) -> i64 {
         use std::os::unix::fs::MetadataExt;
-        m.created()
-            .ok()
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map(|d| d.as_secs() as i64)
-            .unwrap_or_else(|| m.ctime())
+        m.created().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64).unwrap_or_else(|| m.ctime())
     }
 
     #[cfg(unix)]
@@ -499,17 +467,39 @@ pub mod platform {
             let Ok(m) = ent.metadata() else { continue };
             let a = m.file_attributes();
             let mut fl = 0;
-            if a & 0x2 != 0 { fl |= flags::HIDDEN; }
-            if a & 0x1 != 0 { fl |= flags::READONLY; }
-            if a & 0x4 != 0 { fl |= flags::SYSTEM; }
-            if a & 0x20 != 0 { fl |= flags::ARCHIVE; }
-            if a & 0x800 != 0 { fl |= flags::COMPRESSED; }
-            if a & 0x200 != 0 { fl |= flags::SPARSE; }
-            if a & 0x4000 != 0 { fl |= flags::ENCRYPTED; }
-            if a & 0x1000 != 0 { fl |= flags::OFFLINE; }
-            if a & 0x100 != 0 { fl |= flags::TEMPORARY; }
-            if a & 0x2000 != 0 { fl |= flags::NOT_INDEXED; }
-            if a & 0x400 != 0 { fl |= flags::REPARSE | flags::SYMLINK; }
+            if a & 0x2 != 0 {
+                fl |= flags::HIDDEN;
+            }
+            if a & 0x1 != 0 {
+                fl |= flags::READONLY;
+            }
+            if a & 0x4 != 0 {
+                fl |= flags::SYSTEM;
+            }
+            if a & 0x20 != 0 {
+                fl |= flags::ARCHIVE;
+            }
+            if a & 0x800 != 0 {
+                fl |= flags::COMPRESSED;
+            }
+            if a & 0x200 != 0 {
+                fl |= flags::SPARSE;
+            }
+            if a & 0x4000 != 0 {
+                fl |= flags::ENCRYPTED;
+            }
+            if a & 0x1000 != 0 {
+                fl |= flags::OFFLINE;
+            }
+            if a & 0x100 != 0 {
+                fl |= flags::TEMPORARY;
+            }
+            if a & 0x2000 != 0 {
+                fl |= flags::NOT_INDEXED;
+            }
+            if a & 0x400 != 0 {
+                fl |= flags::REPARSE | flags::SYMLINK;
+            }
             let is_dir = a & 0x10 != 0;
             let size = if is_dir { 0 } else { m.len() };
             out.push(RawEntry {

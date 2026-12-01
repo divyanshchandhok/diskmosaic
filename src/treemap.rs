@@ -339,7 +339,8 @@ pub fn render(tree: &Tree, layout: &Layout, c: &Colors) -> Vec<u8> {
         for &li in &per_band[b] {
             let it = leaves[li];
             let base = item_color(tree, it, c);
-            let hl = matches!((c.highlight_ext, it.kind), (Some(e), ItemKind::Node(id)) if !tree.nodes[id as usize].is_dir() && tree.nodes[id as usize].ext == e);
+            let hl =
+                matches!((c.highlight_ext, it.kind), (Some(e), ItemKind::Node(id)) if !tree.nodes[id as usize].is_dir() && tree.nodes[id as usize].ext == e);
             let x0 = it.rect.x.round().max(0.0) as usize;
             let x1 = ((it.rect.x + it.rect.w).round() as usize).min(w);
             let y0 = (it.rect.y.round().max(0.0) as usize).max(by0);

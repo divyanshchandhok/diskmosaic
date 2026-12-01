@@ -5,7 +5,7 @@ use super::{App, Cmd, chrome, icons, tree_view};
 use crate::config::{DupMode, Settings};
 use crate::filter::{DupInfo, Matcher};
 use crate::format;
-use crate::model::{NodeId, Tree, NONE};
+use crate::model::{NONE, NodeId, Tree};
 use crate::theme;
 use eframe::egui::{self, Color32, CornerRadius, Id, Pos2, RichText, Stroke, Ui, Vec2};
 use rayon::prelude::*;
@@ -58,11 +58,7 @@ impl FileViewState {
             results: Vec::new(),
             total: 0,
             sort: (3, true),
-            cols: FILE_COLS
-                .iter()
-                .enumerate()
-                .map(|(i, t)| Col::new(*t, s.file_columns.get(i).copied().unwrap_or(w[i]), matches!(i, 3 | 4 | 7 | 8)))
-                .collect(),
+            cols: FILE_COLS.iter().enumerate().map(|(i, t)| Col::new(*t, s.file_columns.get(i).copied().unwrap_or(w[i]), matches!(i, 3 | 4 | 7 | 8))).collect(),
             sel: HashSet::new(),
             anchor: None,
             dirty: true,

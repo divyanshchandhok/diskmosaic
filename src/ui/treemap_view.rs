@@ -21,11 +21,8 @@ pub struct TreemapState {
 pub fn colors_for<'a>(app: &App, ext_rgb: &'a [[u8; 3]], gray: bool) -> Colors<'a> {
     let pal = &app.pal;
     let bg = pal.treemap_bg;
-    let other = if app.s.treemap_scheme == "Custom" {
-        app.s.palette.get(12).copied().unwrap_or([72, 72, 72])
-    } else {
-        theme::scheme(&app.s.treemap_scheme).colors[12]
-    };
+    let other =
+        if app.s.treemap_scheme == "Custom" { app.s.palette.get(12).copied().unwrap_or([72, 72, 72]) } else { theme::scheme(&app.s.treemap_scheme).colors[12] };
     Colors {
         ext_rgb,
         default_rgb: other,

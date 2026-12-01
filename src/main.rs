@@ -43,11 +43,7 @@ impl Cli {
                 Some(b) if !b.is_empty() && !std::path::Path::new(a).exists() => {
                     let (k, v) = match b.split_once('=') {
                         Some((k, v)) => (k.to_string(), v.to_string()),
-                        None if a.starts_with("--")
-                            && i + 1 < args.len()
-                            && !args[i + 1].starts_with('-')
-                            && !args[i + 1].starts_with('/') =>
-                        {
+                        None if a.starts_with("--") && i + 1 < args.len() && !args[i + 1].starts_with('-') && !args[i + 1].starts_with('/') => {
                             i += 1;
                             (b.to_string(), args[i].clone())
                         }
@@ -131,10 +127,7 @@ fn install_crash_log() {
     std::panic::set_hook(Box::new(|info| {
         use std::io::Write;
         let file = config::settings_path().with_file_name("crash.log");
-        let at = info
-            .location()
-            .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
-            .unwrap_or_else(|| "unknown".into());
+        let at = info.location().map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column())).unwrap_or_else(|| "unknown".into());
         let text = format!(
             "--- {} v{} ---\n{info}\nat {at}\n{}\n",
             chrono::Local::now().format("%Y-%m-%d %H:%M:%S"),
@@ -299,10 +292,7 @@ fn helper_install_ntfs_access() -> i32 {
         return 3;
     }
     let ok = std::process::Command::new("udevadm").args(["control", "--reload"]).status().is_ok_and(|s| s.success())
-        && std::process::Command::new("udevadm")
-            .args(["trigger", "--subsystem-match=block", "--action=change"])
-            .status()
-            .is_ok_and(|s| s.success());
+        && std::process::Command::new("udevadm").args(["trigger", "--subsystem-match=block", "--action=change"]).status().is_ok_and(|s| s.success());
     let _ = std::process::Command::new("udevadm").arg("settle").status();
     if ok { 0 } else { 4 }
 }
@@ -322,43 +312,40 @@ pub fn release_memory() {
 
 /// Scan and export without a window. Returns the process exit code.
 fn headless(cli: &Cli) -> i32 {
-    let roots: Vec<PathBuf> = if cli.paths.is_empty() {
-        vec![std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))]
-    } else {
-        cli.paths.clone()
-    };
+    let roots: Vec<PathBuf> = if cli.paths.is_empty() { vec![std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))] } else { cli.paths.clone() };
     let settings = config::Settings::load();
     model::MAX_MTIME.store(settings.max_modified_date, std::sync::atomic::Ordering::Relaxed);
     let started = std::time::Instant::now();
-    let mut tree = if roots.len() == 1 && roots[0].extension().is_some_and(|e| e.eq_ignore_ascii_case("csv") || e.eq_ignore_ascii_case("tsv")) && roots[0].is_file() {
-        match csvio::import(&roots[0], None) {
-            Ok(t) => t,
-            Err(e) => {
-                eprintln!("cannot read {}: {e}", roots[0].display());
-                return 2;
+    let mut tree =
+        if roots.len() == 1 && roots[0].extension().is_some_and(|e| e.eq_ignore_ascii_case("csv") || e.eq_ignore_ascii_case("tsv")) && roots[0].is_file() {
+            match csvio::import(&roots[0], None) {
+                Ok(t) => t,
+                Err(e) => {
+                    eprintln!("cannot read {}: {e}", roots[0].display());
+                    return 2;
+                }
             }
-        }
-    } else {
-        let opts = scan::ScanOptions {
-            one_filesystem: settings.one_filesystem,
-            mft_for_folders: settings.mft_for_folders,
-            use_mft: !cli.flag("nomft", false),
-            threads: cli.num("threads", 0) as usize,
-            elevation: if std::io::IsTerminal::is_terminal(&std::io::stdin()) { scan::Elevation::SudoTty } else { scan::Elevation::None },
-            ..Default::default()
+        } else {
+            let opts = scan::ScanOptions {
+                one_filesystem: settings.one_filesystem,
+                mft_for_folders: settings.mft_for_folders,
+                use_mft: !cli.flag("nomft", false),
+                threads: cli.num("threads", 0) as usize,
+                elevation: if std::io::IsTerminal::is_terminal(&std::io::stdin()) { scan::Elevation::SudoTty } else { scan::Elevation::None },
+                ..Default::default()
+            };
+            let res = scan::scan(&roots, &opts, Arc::new(scan::Progress::default()));
+            if let Some(n) = &res.note {
+                eprintln!("{n}");
+            }
+            if res.cancelled {
+                return 1;
+            }
+            if res.used_mft {
+                eprintln!("Read the NTFS MFT directly");
+            }
+            res.tree
         };
-        let res = scan::scan(&roots, &opts, Arc::new(scan::Progress::default()));
-        if let Some(n) = &res.note {
-            eprintln!("{n}");
-        }
-        if res.cancelled {
-            return 1;
-        }
-        if res.used_mft {
-            eprintln!("Read the NTFS MFT directly");
-        }
-        res.tree
-    };
     eprintln!("Scanned {} items in {:.2}s", format::thousands(tree.nodes.len() as u64), started.elapsed().as_secs_f64());
     release_memory();
 

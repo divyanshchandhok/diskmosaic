@@ -171,11 +171,7 @@ pub fn ext_of(name: &str) -> &str {
 
 impl Tree {
     pub fn new() -> Self {
-        Tree {
-            exts: ExtTable::new(),
-            path_sep: std::path::MAIN_SEPARATOR,
-            ..Default::default()
-        }
+        Tree { exts: ExtTable::new(), path_sep: std::path::MAIN_SEPARATOR, ..Default::default() }
     }
 
     #[inline]
@@ -364,19 +360,11 @@ impl Tree {
             .into_par_iter()
             .filter_map(|i| {
                 let node = &self.nodes[i as usize];
-                if node.parent == NONE || node.is_deleted() || node.flags & flags::ROOT != 0 {
-                    None
-                } else {
-                    Some((node.parent, i))
-                }
+                if node.parent == NONE || node.is_deleted() || node.flags & flags::ROOT != 0 { None } else { Some((node.parent, i)) }
             })
             .collect();
         let nodes = &self.nodes;
-        pairs.par_sort_unstable_by(|a, b| {
-            a.0.cmp(&b.0)
-                .then_with(|| nodes[b.1 as usize].size.cmp(&nodes[a.1 as usize].size))
-                .then_with(|| a.1.cmp(&b.1))
-        });
+        pairs.par_sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| nodes[b.1 as usize].size.cmp(&nodes[a.1 as usize].size)).then_with(|| a.1.cmp(&b.1)));
         for node in self.nodes.iter_mut() {
             node.first_child = 0;
             node.child_count = 0;
@@ -412,9 +400,7 @@ impl Tree {
                         !n.is_dir() && !n.is_deleted() && n.flags & flags::SYNTHETIC == 0
                     })
                     .collect();
-                files.par_sort_unstable_by(|a, b| {
-                    nodes[*b as usize].size.cmp(&nodes[*a as usize].size).then(a.cmp(b))
-                });
+                files.par_sort_unstable_by(|a, b| nodes[*b as usize].size.cmp(&nodes[*a as usize].size).then(a.cmp(b)));
             },
             || {
                 dirs = (0..nodes.len() as u32)
@@ -424,16 +410,12 @@ impl Tree {
                         n.is_dir() && !n.is_deleted()
                     })
                     .collect();
-                dirs.par_sort_unstable_by(|a, b| {
-                    nodes[*b as usize].size.cmp(&nodes[*a as usize].size).then(a.cmp(b))
-                });
+                dirs.par_sort_unstable_by(|a, b| nodes[*b as usize].size.cmp(&nodes[*a as usize].size).then(a.cmp(b)));
             },
         );
         self.files_by_size = files;
         self.dirs_by_size = dirs;
-        self.denied = (0..nodes.len() as u32)
-            .filter(|&i| nodes[i as usize].flags & flags::ACCESS_DENIED != 0)
-            .collect();
+        self.denied = (0..nodes.len() as u32).filter(|&i| nodes[i as usize].flags & flags::ACCESS_DENIED != 0).collect();
         self.recompute_ext_stats();
     }
 
@@ -467,12 +449,8 @@ impl Tree {
                     a
                 },
             );
-        let mut v: Vec<ExtStat> = stats
-            .into_iter()
-            .enumerate()
-            .filter(|(_, s)| s.2 > 0)
-            .map(|(i, s)| ExtStat { ext: i as u16, size: s.0, alloc: s.1, files: s.2 })
-            .collect();
+        let mut v: Vec<ExtStat> =
+            stats.into_iter().enumerate().filter(|(_, s)| s.2 > 0).map(|(i, s)| ExtStat { ext: i as u16, size: s.0, alloc: s.1, files: s.2 }).collect();
         v.sort_unstable_by(|a, b| b.size.cmp(&a.size).then(a.ext.cmp(&b.ext)));
         self.ext_stats = v;
     }
@@ -530,8 +508,7 @@ impl Tree {
             let start = n.first_child as usize;
             let end = start + n.child_count as usize;
             let nodes = &self.nodes;
-            self.children[start..end]
-                .sort_unstable_by(|a, b| nodes[*b as usize].size.cmp(&nodes[*a as usize].size));
+            self.children[start..end].sort_unstable_by(|a, b| nodes[*b as usize].size.cmp(&nodes[*a as usize].size));
             if self.is_root(cur) {
                 break;
             }
@@ -640,11 +617,8 @@ impl Tree {
             if p_trim == rp_trim || (rp_trim.is_empty() && p_trim.is_empty()) {
                 return Some(r);
             }
-            let rest = if rp_trim.is_empty() {
-                p_trim.strip_prefix(['/', '\\'])
-            } else {
-                p_trim.strip_prefix(rp_trim).and_then(|s| s.strip_prefix(['/', '\\']))
-            };
+            let rest =
+                if rp_trim.is_empty() { p_trim.strip_prefix(['/', '\\']) } else { p_trim.strip_prefix(rp_trim).and_then(|s| s.strip_prefix(['/', '\\'])) };
             if let Some(rest) = rest {
                 let mut cur = r;
                 let mut ok = true;

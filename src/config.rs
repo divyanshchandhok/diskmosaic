@@ -272,10 +272,7 @@ impl Settings {
             return Settings::default();
         }
         let p = settings_path();
-        let mut s: Settings = std::fs::read_to_string(&p)
-            .ok()
-            .and_then(|t| serde_json::from_str(&t).ok())
-            .unwrap_or_default();
+        let mut s: Settings = std::fs::read_to_string(&p).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
         s.fix();
         s
     }
@@ -353,8 +350,7 @@ mod tests {
     /// A deliberate choice made under the current version is left alone.
     #[test]
     fn keeps_current_settings() {
-        let mut s: Settings =
-            serde_json::from_str(r#"{"max_modified_date": false, "settings_version": 2}"#).unwrap();
+        let mut s: Settings = serde_json::from_str(r#"{"max_modified_date": false, "settings_version": 2}"#).unwrap();
         s.fix();
         assert!(!s.max_modified_date);
         assert_eq!(s.settings_version, SETTINGS_VERSION);

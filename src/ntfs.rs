@@ -9,7 +9,7 @@
 #![cfg_attr(not(target_os = "linux"), allow(dead_code))]
 
 use crate::format::from_win_attrs;
-use crate::model::{Node, Tree, flags, NONE};
+use crate::model::{NONE, Node, Tree, flags};
 use crate::scan::Progress;
 #[cfg(any(windows, target_os = "linux"))]
 use crate::scan::ScanResult;
@@ -161,13 +161,7 @@ pub fn parse_record(no: u32, rec: &[u8]) -> Option<Rec> {
         return None;
     }
     let base_ref = rd64(rec, 0x20) & 0x0000_FFFF_FFFF_FFFF;
-    let mut r = Rec {
-        no,
-        base: if base_ref == 0 { NO_REC } else { base_ref as u32 },
-        parent: NO_REC,
-        is_dir: rflags & 0x02 != 0,
-        ..Default::default()
-    };
+    let mut r = Rec { no, base: if base_ref == 0 { NO_REC } else { base_ref as u32 }, parent: NO_REC, is_dir: rflags & 0x02 != 0, ..Default::default() };
     let used = (rd32(rec, 0x18) as usize).min(rec.len());
     let mut off = rd16(rec, 0x14) as usize;
     while off + 16 <= used {
@@ -340,11 +334,7 @@ pub fn mft_layout<R: Read + Seek>(vol: &mut R) -> io::Result<MftLayout> {
     let to_extents = |pieces: &[(u64, Vec<(u64, u64)>)]| -> Vec<(u64, u64)> {
         let mut sorted: Vec<&(u64, Vec<(u64, u64)>)> = pieces.iter().collect();
         sorted.sort_by_key(|p| p.0);
-        sorted
-            .iter()
-            .flat_map(|p| p.1.iter())
-            .map(|&(lcn, n)| (if lcn == u64::MAX { u64::MAX } else { lcn * boot.cluster }, n * boot.cluster))
-            .collect()
+        sorted.iter().flat_map(|p| p.1.iter()).map(|&(lcn, n)| (if lcn == u64::MAX { u64::MAX } else { lcn * boot.cluster }, n * boot.cluster)).collect()
     };
     for (vcn, no) in list {
         if pieces.iter().any(|p| p.0 == vcn) {
@@ -800,14 +790,7 @@ pub fn build_tree(mut recs: Vec<Rec>, root_rec: u32, root_name: &str, sep: char,
                 fl |= flags::REPARSE;
             }
             let is_dir = r.is_dir || r.attrs & 0x10 != 0;
-            let mut node = Node {
-                mtime: r.mtime,
-                atime: r.atime,
-                ctime: r.ctime,
-                file_id: r.no as u64,
-                flags: fl,
-                ..Default::default()
-            };
+            let mut node = Node { mtime: r.mtime, atime: r.atime, ctime: r.ctime, file_id: r.no as u64, flags: fl, ..Default::default() };
             if is_dir {
                 node.flags |= flags::DIR;
             } else {
@@ -952,11 +935,7 @@ fn linux_records(dev: &std::path::Path, how: &crate::scan::Elevation, progress: 
                 let _ = err.read_to_string(&mut msg);
             }
             let msg = msg.trim();
-            Err(if msg.is_empty() || msg.contains("incorrect password") || msg.contains("Sorry") {
-                "authentication failed".into()
-            } else {
-                msg.to_string()
-            })
+            Err(if msg.is_empty() || msg.contains("incorrect password") || msg.contains("Sorry") { "authentication failed".into() } else { msg.to_string() })
         }
     }
 }

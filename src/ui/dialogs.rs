@@ -1,7 +1,7 @@
 //! Modal dialogs.
 
 use super::{App, Confirm, Source, Tab, chrome};
-use crate::config::{ColorBy, Settings, COLOR_BLIND_PALETTE, DEFAULT_PALETTE, default_ext_lists};
+use crate::config::{COLOR_BLIND_PALETTE, ColorBy, DEFAULT_PALETTE, Settings, default_ext_lists};
 use crate::csvio::ExportOptions;
 use crate::format;
 use crate::model::NodeId;
@@ -38,14 +38,19 @@ pub struct ExportState {
 
 impl Dialogs {
     pub fn none_open(&self) -> bool {
-        self.multi.is_none() && self.export.is_none() && !self.treemap_export && !self.appearance && self.tweaks.is_none() && !self.language && !self.denied && self.ntfs.is_none()
+        self.multi.is_none()
+            && self.export.is_none()
+            && !self.treemap_export
+            && !self.appearance
+            && self.tweaks.is_none()
+            && !self.language
+            && !self.denied
+            && self.ntfs.is_none()
     }
 
     pub fn open_multi(&mut self, s: &Settings, vols: &[VolumeInfo]) {
-        let mut items: Vec<(PathBuf, String, bool, bool)> = vols
-            .iter()
-            .map(|v| (v.path.clone(), v.display.clone(), s.multi_checked.contains(&v.path.display().to_string()), false))
-            .collect();
+        let mut items: Vec<(PathBuf, String, bool, bool)> =
+            vols.iter().map(|v| (v.path.clone(), v.display.clone(), s.multi_checked.contains(&v.path.display().to_string()), false)).collect();
         for f in &s.custom_folders {
             items.push((PathBuf::from(f), f.clone(), s.multi_checked.contains(f), true));
         }
@@ -77,10 +82,8 @@ fn modal_frame(pal: &Palette) -> egui::Frame {
 }
 
 fn modal<R>(ctx: &egui::Context, pal: &Palette, id: &str, width: f32, title: &str, body: impl FnOnce(&mut Ui) -> R) -> (R, bool) {
-    let resp = egui::Modal::new(Id::unique(id))
-        .frame(modal_frame(pal))
-        .backdrop_color(Color32::from_black_alpha(if pal.dark { 120 } else { 70 }))
-        .show(ctx, |ui| {
+    let resp =
+        egui::Modal::new(Id::unique(id)).frame(modal_frame(pal)).backdrop_color(Color32::from_black_alpha(if pal.dark { 120 } else { 70 })).show(ctx, |ui| {
             ui.set_width(width);
             ui.label(RichText::new(title).font(theme::semibold(17.0)).color(pal.text));
             ui.add_space(10.0);
@@ -141,7 +144,9 @@ pub fn show_all(app: &mut App, ctx: &egui::Context) {
     if app.dlg.denied {
         let list: Vec<String> = app.tree.as_ref().map(|t| t.denied.iter().map(|&d| t.path(d)).collect()).unwrap_or_default();
         let ((), close) = modal(ctx, &pal, "denied", 560.0, "Folders Access Was Denied", |ui| {
-            ui.label(RichText::new("These folders couldn't be read during the scan. Restarting with administrator rights usually fixes this.").color(pal.text2));
+            ui.label(
+                RichText::new("These folders couldn't be read during the scan. Restarting with administrator rights usually fixes this.").color(pal.text2),
+            );
             ui.add_space(8.0);
             egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
                 for p in &list {
@@ -278,7 +283,10 @@ fn properties(app: &mut App, ctx: &egui::Context, id: NodeId) {
         ("Type", if n.is_dir() { "Folder".into() } else { crate::filetypes::describe(&t.exts.names[n.ext as usize]) }),
         ("Size", format!("{} ({} bytes)", f.size(n.size), format::thousands(n.size))),
         ("Allocated", format!("{} ({} bytes)", f.size(n.alloc), format::thousands(n.alloc))),
-        ("Contains", if n.is_dir() { format!("{} files, {} folders", format::thousands(n.files as u64), format::thousands(n.folders as u64)) } else { String::new() }),
+        (
+            "Contains",
+            if n.is_dir() { format!("{} files, {} folders", format::thousands(n.files as u64), format::thousands(n.folders as u64)) } else { String::new() },
+        ),
         ("Modified", format::date(n.mtime)),
         ("Created", format::date(n.ctime)),
         ("Accessed", format::date(n.atime)),
@@ -324,17 +332,33 @@ fn theme_card(ui: &mut Ui, sel_pal: &Palette, p: &Palette, label: &str, selected
     let (r, resp) = ui.allocate_exact_size(Vec2::new(118.0, 94.0), Sense::click());
     let painter = ui.painter();
     let prev = Rect::from_min_size(r.min, Vec2::new(118.0, 70.0));
-    painter.rect(prev, CornerRadius::same(10), p.bg, Stroke::new(if selected { 2.5 } else { 1.0 }, if selected { sel_pal.accent } else { sel_pal.border }), StrokeKind::Inside);
+    painter.rect(
+        prev,
+        CornerRadius::same(10),
+        p.bg,
+        Stroke::new(if selected { 2.5 } else { 1.0 }, if selected { sel_pal.accent } else { sel_pal.border }),
+        StrokeKind::Inside,
+    );
     let inner = prev.shrink(8.0);
     painter.rect_filled(Rect::from_min_size(inner.min, Vec2::new(inner.width(), 9.0)), CornerRadius::same(3), p.chrome);
     let card = Rect::from_min_max(Pos2::new(inner.left(), inner.top() + 13.0), inner.max);
     painter.rect_filled(card, CornerRadius::same(4), p.card);
     for i in 0..3 {
         let y = card.top() + 6.0 + i as f32 * 9.0;
-        painter.rect_filled(Rect::from_min_size(Pos2::new(card.left() + 6.0, y), Vec2::new(card.width() * (0.7 - i as f32 * 0.15), 4.0)), CornerRadius::same(2), p.text3);
+        painter.rect_filled(
+            Rect::from_min_size(Pos2::new(card.left() + 6.0, y), Vec2::new(card.width() * (0.7 - i as f32 * 0.15), 4.0)),
+            CornerRadius::same(2),
+            p.text3,
+        );
     }
     painter.rect_filled(Rect::from_min_size(Pos2::new(card.right() - 22.0, card.top() + 5.0), Vec2::new(16.0, 6.0)), CornerRadius::same(3), p.accent);
-    painter.text(Pos2::new(r.center().x, r.bottom() - 10.0), egui::Align2::CENTER_CENTER, label, theme::medium(12.0), if selected { sel_pal.text } else { sel_pal.text2 });
+    painter.text(
+        Pos2::new(r.center().x, r.bottom() - 10.0),
+        egui::Align2::CENTER_CENTER,
+        label,
+        theme::medium(12.0),
+        if selected { sel_pal.text } else { sel_pal.text2 },
+    );
     resp.clicked()
 }
 
@@ -449,10 +473,7 @@ fn appearance(app: &mut App, ctx: &egui::Context) {
                             app.s.ext_colors[i] = [c.r(), c.g(), c.b()];
                             app.tm.dirty = true;
                         }
-                        if ui
-                            .add(egui::TextEdit::singleline(&mut app.s.ext_lists[i]).hint_text("ext1,ext2,…").desired_width(f32::INFINITY))
-                            .changed()
-                        {
+                        if ui.add(egui::TextEdit::singleline(&mut app.s.ext_lists[i]).hint_text("ext1,ext2,…").desired_width(f32::INFINITY)).changed() {
                             app.tm.dirty = true;
                         }
                     });
@@ -518,9 +539,11 @@ fn tweaks(app: &mut App, ctx: &egui::Context) {
             ui.add(egui::DragValue::new(&mut t.file_group_min).range(0..=100_000));
         });
         ui.label(
-            RichText::new("Loose files in a folder are grouped into one \"[N Files in …]\" entry once there are at least this many. Set to 0 to disable file grouping.")
-                .small()
-                .color(pal.text3),
+            RichText::new(
+                "Loose files in a folder are grouped into one \"[N Files in …]\" entry once there are at least this many. Set to 0 to disable file grouping.",
+            )
+            .small()
+            .color(pal.text3),
         );
         let (ok, cancel) = buttons(ui, &pal, "OK", Some("Cancel"));
         apply = ok;
@@ -599,9 +622,7 @@ fn export(app: &mut App, ctx: &egui::Context) {
             ui.add(egui::TextEdit::singleline(&mut st.path).desired_width(ui.available_width() - 90.0));
             if chrome::ghost_button(ui, &pal, "Browse…").clicked() {
                 let p = PathBuf::from(&st.path);
-                let mut d = rfd::FileDialog::new()
-                    .add_filter("Comma Separated Values (.csv)", &["csv"])
-                    .add_filter("Tab Separated Values (.tsv)", &["tsv"]);
+                let mut d = rfd::FileDialog::new().add_filter("Comma Separated Values (.csv)", &["csv"]).add_filter("Tab Separated Values (.tsv)", &["tsv"]);
                 if let Some(dir) = p.parent() {
                     d = d.set_directory(dir);
                 }
@@ -614,7 +635,11 @@ fn export(app: &mut App, ctx: &egui::Context) {
             }
         });
         if !app.s.export_files && !app.s.export_folders {
-            ui.label(RichText::new("Either one or both of \"Export Files\" and \"Export Folders\" must be selected for the export to be valid.").color(pal.danger).small());
+            ui.label(
+                RichText::new("Either one or both of \"Export Files\" and \"Export Folders\" must be selected for the export to be valid.")
+                    .color(pal.danger)
+                    .small(),
+            );
         }
         let (ok, cancel) = buttons(ui, &pal, "Export", Some("Cancel"));
         go = ok && (app.s.export_files || app.s.export_folders);

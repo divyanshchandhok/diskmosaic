@@ -60,13 +60,7 @@ pub struct Grid<'a> {
 }
 
 impl<'a> Grid<'a> {
-    pub fn show(
-        self,
-        ui: &mut Ui,
-        pal: &Palette,
-        is_selected: impl Fn(usize) -> bool,
-        mut cell: impl FnMut(&mut CellCtx, usize, usize),
-    ) -> GridOut {
+    pub fn show(self, ui: &mut Ui, pal: &Palette, is_selected: impl Fn(usize) -> bool, mut cell: impl FnMut(&mut CellCtx, usize, usize)) -> GridOut {
         let mut out = GridOut::default();
         let header_h = 28.0;
         let cols = self.cols;
@@ -86,10 +80,8 @@ impl<'a> Grid<'a> {
             // Header
             let (hrect, _) = ui.allocate_exact_size(Vec2::new(avail_w, header_h), Sense::hover());
             let painter = ui.painter_at(hrect);
-            painter.line_segment(
-                [Pos2::new(hrect.left(), hrect.bottom() - 0.5), Pos2::new(hrect.right(), hrect.bottom() - 0.5)],
-                Stroke::new(1.0, pal.separator),
-            );
+            painter
+                .line_segment([Pos2::new(hrect.left(), hrect.bottom() - 0.5), Pos2::new(hrect.right(), hrect.bottom() - 0.5)], Stroke::new(1.0, pal.separator));
             let mut x = hrect.left() + 8.0;
             for (ci, c) in cols.iter_mut().enumerate() {
                 let r = Rect::from_min_size(Pos2::new(x, hrect.top()), Vec2::new(c.width, header_h));
@@ -113,7 +105,9 @@ impl<'a> Grid<'a> {
                     painter_c.text(Pos2::new(text_rect.left(), r.center().y), Align2::LEFT_CENTER, crate::i18n::tr(&c.title), font, color);
                 }
                 if let Some((_, desc)) = sorted {
-                    let ax = if c.right { text_rect.right() - 4.0 } else {
+                    let ax = if c.right {
+                        text_rect.right() - 4.0
+                    } else {
                         let g = painter.layout_no_wrap(crate::i18n::tr(&c.title), theme::medium(11.5), color);
                         (text_rect.left() + g.size().x + 8.0).min(text_rect.right() - 4.0)
                     };
@@ -145,9 +139,7 @@ impl<'a> Grid<'a> {
             let mut sa = egui::ScrollArea::vertical().id_salt(id.with("v")).auto_shrink([false, false]);
             if let Some(r) = self.scroll_to {
                 let avail = ui.available_height();
-                let cur = egui::scroll_area::State::load(ui.ctx(), ui.make_persistent_id(id.with("v")))
-                    .map(|s| s.clamped_offset().y)
-                    .unwrap_or(0.0);
+                let cur = egui::scroll_area::State::load(ui.ctx(), ui.make_persistent_id(id.with("v"))).map(|s| s.clamped_offset().y).unwrap_or(0.0);
                 let y = r as f32 * self.row_h;
                 if y < cur || y + self.row_h > cur + avail - self.row_h {
                     sa = sa.vertical_scroll_offset((y - avail / 2.0).max(0.0));
@@ -174,7 +166,10 @@ impl<'a> Grid<'a> {
                         painter.rect_filled(bg_rect, CornerRadius::same(6), pal.row_alt);
                     }
                     if hlines {
-                        painter.line_segment([Pos2::new(rect.left() + 8.0, rect.bottom() - 0.5), Pos2::new(rect.right() - 8.0, rect.bottom() - 0.5)], Stroke::new(1.0, pal.separator));
+                        painter.line_segment(
+                            [Pos2::new(rect.left() + 8.0, rect.bottom() - 0.5), Pos2::new(rect.right() - 8.0, rect.bottom() - 0.5)],
+                            Stroke::new(1.0, pal.separator),
+                        );
                     }
                     let mut x = rect.left() + 8.0;
                     for ci in 0..cols.len() {
@@ -251,12 +246,6 @@ impl CellCtx {
         if fw > 0.0 {
             self.painter.rect_filled(Rect::from_min_size(r.min, Vec2::new(fw, h)), CornerRadius::same(3), color);
         }
-        self.painter.text(
-            Pos2::new(self.rect.right(), self.rect.center().y),
-            Align2::RIGHT_CENTER,
-            label,
-            theme::regular(11.5),
-            self.pal.text2,
-        );
+        self.painter.text(Pos2::new(self.rect.right(), self.rect.center().y), Align2::RIGHT_CENTER, label, theme::regular(11.5), self.pal.text2);
     }
 }

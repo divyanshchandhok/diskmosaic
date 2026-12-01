@@ -435,7 +435,7 @@ pub fn highlight_ranges(text: &str) -> Vec<std::ops::Range<usize>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Node, NONE, flags};
+    use crate::model::{NONE, Node, flags};
 
     fn tree() -> (Tree, NodeId, NodeId, NodeId) {
         let mut t = Tree::new();

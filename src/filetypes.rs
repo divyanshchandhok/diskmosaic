@@ -127,9 +127,5 @@ pub fn describe(ext: &str) -> String {
         "key" => "Keynote Presentation",
         _ => "",
     };
-    if known.is_empty() {
-        format!("{} File", ext.to_uppercase())
-    } else {
-        known.to_string()
-    }
+    if known.is_empty() { format!("{} File", ext.to_uppercase()) } else { known.to_string() }
 }

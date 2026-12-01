@@ -30,14 +30,7 @@ pub fn volume_stats(p: &Path) -> Option<VolumeStats> {
     let free = s.f_bavail as u64 * frs;
     let reserved = (s.f_bfree as u64).saturating_sub(s.f_bavail as u64) * frs;
     let (fs_type, label) = mount_info_for(p);
-    Some(VolumeStats {
-        total,
-        free,
-        reserved,
-        label,
-        fs_type,
-        serial: format!("{:x}", s.f_fsid as u64),
-    })
+    Some(VolumeStats { total, free, reserved, label, fs_type, serial: format!("{:x}", s.f_fsid as u64) })
 }
 
 #[cfg(target_os = "linux")]
@@ -67,11 +60,7 @@ fn mount_info_for(p: &Path) -> (String, String) {
     }
     let ty = unsafe { std::ffi::CStr::from_ptr(s.f_fstypename.as_ptr()) }.to_string_lossy().to_string();
     let mnt = unsafe { std::ffi::CStr::from_ptr(s.f_mntonname.as_ptr()) }.to_string_lossy().to_string();
-    let label = if mnt == "/" {
-        "Macintosh HD".to_string()
-    } else {
-        Path::new(&mnt).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or(mnt)
-    };
+    let label = if mnt == "/" { "Macintosh HD".to_string() } else { Path::new(&mnt).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or(mnt) };
     (ty, label)
 }
 
@@ -156,10 +145,35 @@ fn unescape_mount(s: &str) -> String {
 #[cfg(target_os = "linux")]
 pub fn list_volumes() -> Vec<VolumeInfo> {
     const SKIP_FS: &[&str] = &[
-        "proc", "sysfs", "devtmpfs", "devpts", "tmpfs", "cgroup", "cgroup2", "securityfs", "pstore",
-        "efivarfs", "bpf", "debugfs", "tracefs", "configfs", "fusectl", "mqueue", "hugetlbfs",
-        "autofs", "binfmt_misc", "rpc_pipefs", "nsfs", "overlay", "squashfs", "ramfs", "selinuxfs",
-        "fuse.portal", "fuse.gvfsd-fuse", "fuse.xdg-document-portal", "fuse.lxcfs",
+        "proc",
+        "sysfs",
+        "devtmpfs",
+        "devpts",
+        "tmpfs",
+        "cgroup",
+        "cgroup2",
+        "securityfs",
+        "pstore",
+        "efivarfs",
+        "bpf",
+        "debugfs",
+        "tracefs",
+        "configfs",
+        "fusectl",
+        "mqueue",
+        "hugetlbfs",
+        "autofs",
+        "binfmt_misc",
+        "rpc_pipefs",
+        "nsfs",
+        "overlay",
+        "squashfs",
+        "ramfs",
+        "selinuxfs",
+        "fuse.portal",
+        "fuse.gvfsd-fuse",
+        "fuse.xdg-document-portal",
+        "fuse.lxcfs",
     ];
     let mut out: Vec<VolumeInfo> = Vec::new();
     let mut seen_src = std::collections::HashSet::new();
@@ -258,11 +272,7 @@ fn wide(s: &str) -> Vec<u16> {
 #[cfg(windows)]
 fn volume_root(p: &Path) -> String {
     let s = p.to_string_lossy();
-    if s.len() >= 2 && s.as_bytes()[1] == b':' {
-        format!("{}\\", &s[..2])
-    } else {
-        s.to_string()
-    }
+    if s.len() >= 2 && s.as_bytes()[1] == b':' { format!("{}\\", &s[..2]) } else { s.to_string() }
 }
 
 #[cfg(windows)]
@@ -279,18 +289,7 @@ pub fn volume_stats(p: &Path) -> Option<VolumeStats> {
     let mut serial = 0u32;
     let mut maxlen = 0u32;
     let mut fsflags = 0u32;
-    unsafe {
-        GetVolumeInformationW(
-            w.as_ptr(),
-            label.as_mut_ptr(),
-            261,
-            &mut serial,
-            &mut maxlen,
-            &mut fsflags,
-            fsname.as_mut_ptr(),
-            261,
-        )
-    };
+    unsafe { GetVolumeInformationW(w.as_ptr(), label.as_mut_ptr(), 261, &mut serial, &mut maxlen, &mut fsflags, fsname.as_mut_ptr(), 261) };
     let z = |b: &[u16]| String::from_utf16_lossy(&b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())]);
     Some(VolumeStats {
         total,
@@ -339,11 +338,7 @@ pub fn list_volumes() -> Vec<VolumeInfo> {
         let root = format!("{letter}:\\");
         let ty = unsafe { GetDriveTypeW(wide(&root).as_ptr()) };
         let Some(st) = volume_stats(Path::new(&root)) else { continue };
-        let disp = if st.label.is_empty() {
-            format!("{letter}: ({})", st.fs_type)
-        } else {
-            format!("{letter}: [{}] ({})", st.label, st.fs_type)
-        };
+        let disp = if st.label.is_empty() { format!("{letter}: ({})", st.fs_type) } else { format!("{letter}: [{}] ({})", st.label, st.fs_type) };
         out.push(VolumeInfo {
             path: PathBuf::from(&root),
             display: disp,

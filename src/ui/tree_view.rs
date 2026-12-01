@@ -6,7 +6,7 @@ use super::{App, Cmd, chrome, icons, treemap_view};
 use crate::config::Settings;
 use crate::filter::Matcher;
 use crate::format;
-use crate::model::{Node, NodeId, Tree, flags, NONE};
+use crate::model::{NONE, Node, NodeId, Tree, flags};
 use crate::theme;
 use eframe::egui::{self, Color32, CornerRadius, Id, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use rayon::prelude::*;
@@ -278,7 +278,18 @@ fn tree_grid(app: &mut App, ui: &mut Ui) {
         |i| !rows[i].group && sel.contains(&rows[i].node),
         |cc: &mut CellCtx, i, col| {
             let row = rows[i];
-            paint_tree_cell(cc, t, &row, col, &fmt, &ext_colors, gain, app.expanded.contains(&row.node) || (row.group && app.expanded_groups.contains(&row.node)), &mut toggle, i);
+            paint_tree_cell(
+                cc,
+                t,
+                &row,
+                col,
+                &fmt,
+                &ext_colors,
+                gain,
+                app.expanded.contains(&row.node) || (row.group && app.expanded_groups.contains(&row.node)),
+                &mut toggle,
+                i,
+            );
         },
     );
     if out.widths_changed {
@@ -377,7 +388,13 @@ fn paint_tree_cell(
                 icons::file(&cc.painter, Pos2::new(ix, cy), 15.0, pal.text3, pal.text2);
                 icons::file(&cc.painter, Pos2::new(ix + 3.0, cy + 2.0), 15.0, theme::lerp(pal.text3, pal.card, 0.3), pal.text2);
             } else if is_dir {
-                let c = if fl & flags::ACCESS_DENIED != 0 { pal.danger } else if fl & flags::MOUNT != 0 { pal.text3 } else { pal.accent };
+                let c = if fl & flags::ACCESS_DENIED != 0 {
+                    pal.danger
+                } else if fl & flags::MOUNT != 0 {
+                    pal.text3
+                } else {
+                    pal.accent
+                };
                 icons::folder(&cc.painter, Pos2::new(ix, cy), 16.0, c);
             } else {
                 let e = t.nodes[row.node as usize].ext as usize;
@@ -397,7 +414,13 @@ fn paint_tree_cell(
             cc.text_at(ix + 14.0, &name, font, color);
         }
         1 => {
-            let frac = if parent_size > 0 { size as f64 / parent_size as f64 } else if t.is_root(row.node) { 1.0 } else { 0.0 };
+            let frac = if parent_size > 0 {
+                size as f64 / parent_size as f64
+            } else if t.is_root(row.node) {
+                1.0
+            } else {
+                0.0
+            };
             let c = depth_color(&pal, row.depth);
             cc.bar(frac as f32, c, &format!("{:.1} %", frac * 100.0));
         }

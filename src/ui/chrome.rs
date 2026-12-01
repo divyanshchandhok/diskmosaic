@@ -3,8 +3,8 @@
 
 use super::{App, Cmd, Source, Tab, icons};
 use crate::config::Settings;
-use crate::i18n::tr;
 use crate::format::{self, SizeUnit};
+use crate::i18n::tr;
 use crate::theme::{self, Palette};
 use eframe::egui::{self, Align, Align2, Color32, CornerRadius, Layout, Margin, Pos2, Rect, Response, RichText, Sense, Stroke, StrokeKind, Ui, Vec2};
 use std::sync::atomic::Ordering;
@@ -125,126 +125,208 @@ fn check(ui: &mut Ui, label: &str, sc: &str, on: bool) -> bool {
 pub fn menu_bar(app: &mut App, ui: &mut Ui) {
     let pal = app.pal;
     let ctx = ui.ctx().clone();
-    egui::Panel::top("menubar")
-        .frame(egui::Frame::new().fill(pal.chrome).inner_margin(Margin::symmetric(8, 2)))
-        .show(ui, |ui| {
-            let mut cmd: Option<Cmd> = None;
-            egui::MenuBar::new().ui(ui, |ui| {
-                ui.spacing_mut().button_padding = egui::vec2(8.0, 3.0);
-                ui.menu_button(tr("File"), |ui| {
-                    if item(ui, "Scan", "F5") { cmd = Some(Cmd::Scan) }
-                    if item(ui, "Select Folder…", "F3") { cmd = Some(Cmd::SelectFolder) }
-                    if item(ui, "Select Multiple…", "Alt+F3") { cmd = Some(Cmd::SelectMultiple) }
-                    if item(ui, "Select CSV File…", "Shift+F3") { cmd = Some(Cmd::SelectCsv) }
-                    if item(ui, "New Window", "Ctrl+N") { cmd = Some(Cmd::NewInstance) }
-                    ui.separator();
-                    if item(ui, "Export to CSV File…", "Ctrl+Alt+E") { cmd = Some(Cmd::ExportCsv) }
-                    if item(ui, "Export File Types to CSV File…", "Ctrl+Alt+F") { cmd = Some(Cmd::ExportFileTypes) }
-                    if item(ui, "Save Treemap Image as PNG…", "Ctrl+S") { cmd = Some(Cmd::SaveTreemapImage) }
-                    if item(ui, "Copy Visible Tree Structure", "") { cmd = Some(Cmd::CopyVisibleTree) }
-                    ui.separator();
-                    if item(ui, "Restart as Administrator…", "") { cmd = Some(Cmd::RestartAdmin) }
-                    if item(ui, "Reset Configuration to Default Values…", "") { cmd = Some(Cmd::ResetConfig) }
-                    ui.separator();
-                    if item(ui, "Exit", "Alt+F4") { cmd = Some(Cmd::Exit) }
-                });
-                ui.menu_button(tr("Edit"), |ui| {
-                    if item(ui, "Open", "Enter") { cmd = Some(Cmd::Open) }
-                    if item(ui, reveal_label(), "Ctrl+E") { cmd = Some(Cmd::Reveal) }
-                    if item(ui, terminal_label(), "Ctrl+P") { cmd = Some(Cmd::Terminal) }
-                    ui.separator();
-                    if item(ui, "Copy", "Ctrl+C") { cmd = Some(Cmd::Copy) }
-                    if item(ui, "Cut", "Ctrl+X") { cmd = Some(Cmd::Cut) }
-                    if item(ui, "Copy Path", "Ctrl+Alt+C") { cmd = Some(Cmd::CopyPath) }
-                    if item(ui, "Copy File and Size Info", "Ctrl+Shift+C") { cmd = Some(Cmd::CopyFileInfo) }
-                    ui.separator();
-                    if item(ui, "Rename", "F2") { cmd = Some(Cmd::Rename) }
-                    if item(ui, trash_label(), "Del") { cmd = Some(Cmd::DeleteToTrash) }
-                    if item(ui, "Delete Permanently", "Shift+Del") { cmd = Some(Cmd::DeletePermanently) }
-                    ui.separator();
-                    if item(ui, "Properties", "Alt+Enter") { cmd = Some(Cmd::Properties) }
-                    if item(ui, "Find Files…", "Ctrl+F") { cmd = Some(Cmd::FocusSearch) }
-                });
-                ui.menu_button(tr("View"), |ui| {
-                    if check(ui, "Show Header", "Ctrl+H", app.s.show_header) { cmd = Some(Cmd::ToggleHeader) }
-                    if check(ui, "Show Treemap", "F9", app.s.show_treemap) { cmd = Some(Cmd::ToggleTreemap) }
-                    if check(ui, "Show File Types", "F8", app.s.show_file_types) { cmd = Some(Cmd::ToggleFileTypes) }
-                    if check(ui, "Filter Scan Results", "Ctrl+Shift+F", app.s.show_filter_panel) { cmd = Some(Cmd::ToggleFilterPanel) }
-                    ui.separator();
-                    if item(ui, "Reset Tree Expansion", "F4") { cmd = Some(Cmd::ResetTreeExpansion) }
-                    if item(ui, "Expand All", "Shift+F4") { cmd = Some(Cmd::ExpandAll) }
-                    if item(ui, "Select Parent", "F6") { cmd = Some(Cmd::SelectParent) }
-                    if item(ui, "Reselect Child", "F7") { cmd = Some(Cmd::ReselectChild) }
-                    ui.separator();
-                    ui.label(RichText::new("Size Units").color(pal.text3).small());
-                    for (u, l) in [
-                        (SizeUnit::Dynamic, "Dynamic"),
-                        (SizeUnit::Bytes, "Bytes"),
-                        (SizeUnit::KB, "KB"),
-                        (SizeUnit::MB, "MB"),
-                        (SizeUnit::GB, "GB"),
-                        (SizeUnit::TB, "TB"),
-                    ] {
-                        if ui.add(egui::Button::new(l).selected(app.s.size_unit == u)).clicked() {
-                            app.s.size_unit = u;
+    egui::Panel::top("menubar").frame(egui::Frame::new().fill(pal.chrome).inner_margin(Margin::symmetric(8, 2))).show(ui, |ui| {
+        let mut cmd: Option<Cmd> = None;
+        egui::MenuBar::new().ui(ui, |ui| {
+            ui.spacing_mut().button_padding = egui::vec2(8.0, 3.0);
+            ui.menu_button(tr("File"), |ui| {
+                if item(ui, "Scan", "F5") {
+                    cmd = Some(Cmd::Scan)
+                }
+                if item(ui, "Select Folder…", "F3") {
+                    cmd = Some(Cmd::SelectFolder)
+                }
+                if item(ui, "Select Multiple…", "Alt+F3") {
+                    cmd = Some(Cmd::SelectMultiple)
+                }
+                if item(ui, "Select CSV File…", "Shift+F3") {
+                    cmd = Some(Cmd::SelectCsv)
+                }
+                if item(ui, "New Window", "Ctrl+N") {
+                    cmd = Some(Cmd::NewInstance)
+                }
+                ui.separator();
+                if item(ui, "Export to CSV File…", "Ctrl+Alt+E") {
+                    cmd = Some(Cmd::ExportCsv)
+                }
+                if item(ui, "Export File Types to CSV File…", "Ctrl+Alt+F") {
+                    cmd = Some(Cmd::ExportFileTypes)
+                }
+                if item(ui, "Save Treemap Image as PNG…", "Ctrl+S") {
+                    cmd = Some(Cmd::SaveTreemapImage)
+                }
+                if item(ui, "Copy Visible Tree Structure", "") {
+                    cmd = Some(Cmd::CopyVisibleTree)
+                }
+                ui.separator();
+                if item(ui, "Restart as Administrator…", "") {
+                    cmd = Some(Cmd::RestartAdmin)
+                }
+                if item(ui, "Reset Configuration to Default Values…", "") {
+                    cmd = Some(Cmd::ResetConfig)
+                }
+                ui.separator();
+                if item(ui, "Exit", "Alt+F4") {
+                    cmd = Some(Cmd::Exit)
+                }
+            });
+            ui.menu_button(tr("Edit"), |ui| {
+                if item(ui, "Open", "Enter") {
+                    cmd = Some(Cmd::Open)
+                }
+                if item(ui, reveal_label(), "Ctrl+E") {
+                    cmd = Some(Cmd::Reveal)
+                }
+                if item(ui, terminal_label(), "Ctrl+P") {
+                    cmd = Some(Cmd::Terminal)
+                }
+                ui.separator();
+                if item(ui, "Copy", "Ctrl+C") {
+                    cmd = Some(Cmd::Copy)
+                }
+                if item(ui, "Cut", "Ctrl+X") {
+                    cmd = Some(Cmd::Cut)
+                }
+                if item(ui, "Copy Path", "Ctrl+Alt+C") {
+                    cmd = Some(Cmd::CopyPath)
+                }
+                if item(ui, "Copy File and Size Info", "Ctrl+Shift+C") {
+                    cmd = Some(Cmd::CopyFileInfo)
+                }
+                ui.separator();
+                if item(ui, "Rename", "F2") {
+                    cmd = Some(Cmd::Rename)
+                }
+                if item(ui, trash_label(), "Del") {
+                    cmd = Some(Cmd::DeleteToTrash)
+                }
+                if item(ui, "Delete Permanently", "Shift+Del") {
+                    cmd = Some(Cmd::DeletePermanently)
+                }
+                ui.separator();
+                if item(ui, "Properties", "Alt+Enter") {
+                    cmd = Some(Cmd::Properties)
+                }
+                if item(ui, "Find Files…", "Ctrl+F") {
+                    cmd = Some(Cmd::FocusSearch)
+                }
+            });
+            ui.menu_button(tr("View"), |ui| {
+                if check(ui, "Show Header", "Ctrl+H", app.s.show_header) {
+                    cmd = Some(Cmd::ToggleHeader)
+                }
+                if check(ui, "Show Treemap", "F9", app.s.show_treemap) {
+                    cmd = Some(Cmd::ToggleTreemap)
+                }
+                if check(ui, "Show File Types", "F8", app.s.show_file_types) {
+                    cmd = Some(Cmd::ToggleFileTypes)
+                }
+                if check(ui, "Filter Scan Results", "Ctrl+Shift+F", app.s.show_filter_panel) {
+                    cmd = Some(Cmd::ToggleFilterPanel)
+                }
+                ui.separator();
+                if item(ui, "Reset Tree Expansion", "F4") {
+                    cmd = Some(Cmd::ResetTreeExpansion)
+                }
+                if item(ui, "Expand All", "Shift+F4") {
+                    cmd = Some(Cmd::ExpandAll)
+                }
+                if item(ui, "Select Parent", "F6") {
+                    cmd = Some(Cmd::SelectParent)
+                }
+                if item(ui, "Reselect Child", "F7") {
+                    cmd = Some(Cmd::ReselectChild)
+                }
+                ui.separator();
+                ui.label(RichText::new("Size Units").color(pal.text3).small());
+                for (u, l) in [
+                    (SizeUnit::Dynamic, "Dynamic"),
+                    (SizeUnit::Bytes, "Bytes"),
+                    (SizeUnit::KB, "KB"),
+                    (SizeUnit::MB, "MB"),
+                    (SizeUnit::GB, "GB"),
+                    (SizeUnit::TB, "TB"),
+                ] {
+                    if ui.add(egui::Button::new(l).selected(app.s.size_unit == u)).clicked() {
+                        app.s.size_unit = u;
+                        ui.close();
+                    }
+                }
+                ui.separator();
+                if ui.add(egui::Button::new("Binary units (1024)").selected(app.s.binary_units)).clicked() {
+                    app.s.binary_units = true;
+                    ui.close();
+                }
+                if ui.add(egui::Button::new("Decimal units (1000)").selected(!app.s.binary_units)).clicked() {
+                    app.s.binary_units = false;
+                    ui.close();
+                }
+            });
+            ui.menu_button(tr("Treemap"), |ui| {
+                if item(ui, "Zoom to Selected Folder", "F10") {
+                    cmd = Some(Cmd::ZoomTreemap)
+                }
+                if item(ui, "Unzoom", "F11") {
+                    cmd = Some(Cmd::UnzoomTreemap)
+                }
+                ui.separator();
+                if check(ui, "Show Allocated Size", "", app.s.treemap_allocated) {
+                    cmd = Some(Cmd::ToggleTreemapAllocated)
+                }
+                if check(ui, "Show Free Space", "Ctrl+Shift+S", app.s.treemap_free_space) {
+                    cmd = Some(Cmd::ToggleTreemapFree)
+                }
+                if check(ui, "Show Folder and File Names", "Ctrl+Shift+N", app.s.treemap_names) {
+                    cmd = Some(Cmd::ToggleTreemapNames)
+                }
+                ui.separator();
+                ui.menu_button(tr("Color Scheme"), |ui| {
+                    for sch in theme::SCHEMES {
+                        if ui.add(egui::Button::new(sch.name).selected(app.s.treemap_scheme == sch.name)).clicked() {
+                            app.s.treemap_scheme = sch.name.to_string();
+                            app.tm.dirty = true;
                             ui.close();
                         }
                     }
-                    ui.separator();
-                    if ui.add(egui::Button::new("Binary units (1024)").selected(app.s.binary_units)).clicked() {
-                        app.s.binary_units = true;
-                        ui.close();
-                    }
-                    if ui.add(egui::Button::new("Decimal units (1000)").selected(!app.s.binary_units)).clicked() {
-                        app.s.binary_units = false;
-                        ui.close();
-                    }
                 });
-                ui.menu_button(tr("Treemap"), |ui| {
-                    if item(ui, "Zoom to Selected Folder", "F10") { cmd = Some(Cmd::ZoomTreemap) }
-                    if item(ui, "Unzoom", "F11") { cmd = Some(Cmd::UnzoomTreemap) }
-                    ui.separator();
-                    if check(ui, "Show Allocated Size", "", app.s.treemap_allocated) { cmd = Some(Cmd::ToggleTreemapAllocated) }
-                    if check(ui, "Show Free Space", "Ctrl+Shift+S", app.s.treemap_free_space) { cmd = Some(Cmd::ToggleTreemapFree) }
-                    if check(ui, "Show Folder and File Names", "Ctrl+Shift+N", app.s.treemap_names) { cmd = Some(Cmd::ToggleTreemapNames) }
-                    ui.separator();
-                    ui.menu_button(tr("Color Scheme"), |ui| {
-                        for sch in theme::SCHEMES {
-                            if ui.add(egui::Button::new(sch.name).selected(app.s.treemap_scheme == sch.name)).clicked() {
-                                app.s.treemap_scheme = sch.name.to_string();
-                                app.tm.dirty = true;
-                                ui.close();
-                            }
-                        }
-                    });
-                    if item(ui, "Colors…", "") { cmd = Some(Cmd::Appearance) }
-                });
-                ui.menu_button(tr("Options"), |ui| {
-                    if check(ui, "Auto Scan After Making Selection", "", app.s.auto_scan) {
-                        app.s.auto_scan = !app.s.auto_scan;
-                    }
-                    if check(ui, "Monitor File System for Changes", "", app.s.monitor_changes) {
-                        app.s.monitor_changes = !app.s.monitor_changes;
-                        if !app.s.monitor_changes {
-                            app.monitor = None;
-                        }
-                    }
-                    if check(ui, "Stay on One File System", "", app.s.one_filesystem) {
-                        app.s.one_filesystem = !app.s.one_filesystem;
-                    }
-                    ui.separator();
-                    if item(ui, "Appearance…", "") { cmd = Some(Cmd::Appearance) }
-                    if item(ui, "Tweaks…", "") { cmd = Some(Cmd::Tweaks) }
-                    if item(ui, "Language…", "") { cmd = Some(Cmd::Language) }
-                });
-                ui.menu_button(tr("Help"), |ui| {
-                    if item(ui, "About & Search Syntax", "") { cmd = Some(Cmd::About) }
-                });
+                if item(ui, "Colors…", "") {
+                    cmd = Some(Cmd::Appearance)
+                }
             });
-            if let Some(c) = cmd {
-                app.run(c, &ctx);
-            }
+            ui.menu_button(tr("Options"), |ui| {
+                if check(ui, "Auto Scan After Making Selection", "", app.s.auto_scan) {
+                    app.s.auto_scan = !app.s.auto_scan;
+                }
+                if check(ui, "Monitor File System for Changes", "", app.s.monitor_changes) {
+                    app.s.monitor_changes = !app.s.monitor_changes;
+                    if !app.s.monitor_changes {
+                        app.monitor = None;
+                    }
+                }
+                if check(ui, "Stay on One File System", "", app.s.one_filesystem) {
+                    app.s.one_filesystem = !app.s.one_filesystem;
+                }
+                ui.separator();
+                if item(ui, "Appearance…", "") {
+                    cmd = Some(Cmd::Appearance)
+                }
+                if item(ui, "Tweaks…", "") {
+                    cmd = Some(Cmd::Tweaks)
+                }
+                if item(ui, "Language…", "") {
+                    cmd = Some(Cmd::Language)
+                }
+            });
+            ui.menu_button(tr("Help"), |ui| {
+                if item(ui, "About & Search Syntax", "") {
+                    cmd = Some(Cmd::About)
+                }
+            });
         });
+        if let Some(c) = cmd {
+            app.run(c, &ctx);
+        }
+    });
 }
 
 pub fn reveal_label() -> &'static str {
@@ -268,42 +350,38 @@ pub fn trash_label() -> &'static str {
 pub fn toolbar(app: &mut App, ui: &mut Ui) {
     let pal = app.pal;
     let ctx = ui.ctx().clone();
-    egui::Panel::top("toolbar")
-        .frame(egui::Frame::new().fill(pal.chrome).inner_margin(Margin { left: 14, right: 14, top: 8, bottom: 10 }))
-        .show(ui, |ui| {
-            let r = ui.max_rect();
-            ui.painter().line_segment(
-                [Pos2::new(r.left() - 14.0, r.bottom() + 10.0), Pos2::new(r.right() + 14.0, r.bottom() + 10.0)],
-                Stroke::new(1.0, pal.separator),
-            );
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 10.0;
-                source_picker(app, ui);
-                if app.scan.is_some() {
-                    if primary_button(ui, &pal, "Cancel", icons::stop).clicked() {
-                        app.run(Cmd::Cancel, &ctx);
-                    }
-                } else if primary_button(ui, &pal, "Scan", icons::play).on_hover_text("Scan (F5)").clicked() {
-                    app.run(Cmd::Scan, &ctx);
+    egui::Panel::top("toolbar").frame(egui::Frame::new().fill(pal.chrome).inner_margin(Margin { left: 14, right: 14, top: 8, bottom: 10 })).show(ui, |ui| {
+        let r = ui.max_rect();
+        ui.painter()
+            .line_segment([Pos2::new(r.left() - 14.0, r.bottom() + 10.0), Pos2::new(r.right() + 14.0, r.bottom() + 10.0)], Stroke::new(1.0, pal.separator));
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 10.0;
+            source_picker(app, ui);
+            if app.scan.is_some() {
+                if primary_button(ui, &pal, "Cancel", icons::stop).clicked() {
+                    app.run(Cmd::Cancel, &ctx);
                 }
-                ui.add_space(8.0);
-                let mut tab = app.tab;
-                if segmented(ui, &pal, &mut tab, &[(Tab::Tree, "Tree View"), (Tab::Files, "File View"), (Tab::About, "About")]) {
-                    app.tab = tab;
+            } else if primary_button(ui, &pal, "Scan", icons::play).on_hover_text("Scan (F5)").clicked() {
+                app.run(Cmd::Scan, &ctx);
+            }
+            ui.add_space(8.0);
+            let mut tab = app.tab;
+            if segmented(ui, &pal, &mut tab, &[(Tab::Tree, "Tree View"), (Tab::Files, "File View"), (Tab::About, "About")]) {
+                app.tab = tab;
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                if icon_button(ui, &pal, false, "Appearance", |p, c, col| icons::gear(p, c, 18.0, col)).clicked() {
+                    app.run(Cmd::Appearance, &ctx);
                 }
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.spacing_mut().item_spacing.x = 4.0;
-                    if icon_button(ui, &pal, false, "Appearance", |p, c, col| icons::gear(p, c, 18.0, col)).clicked() {
-                        app.run(Cmd::Appearance, &ctx);
-                    }
-                    if icon_button(ui, &pal, app.s.show_filter_panel, "Filter Scan Results (Ctrl+Shift+F)", |p, c, col| icons::filter(p, c, 18.0, col)).clicked() {
-                        app.run(Cmd::ToggleFilterPanel, &ctx);
-                    }
-                    ui.add_space(6.0);
-                    search_field(app, ui);
-                });
+                if icon_button(ui, &pal, app.s.show_filter_panel, "Filter Scan Results (Ctrl+Shift+F)", |p, c, col| icons::filter(p, c, 18.0, col)).clicked() {
+                    app.run(Cmd::ToggleFilterPanel, &ctx);
+                }
+                ui.add_space(6.0);
+                search_field(app, ui);
             });
         });
+    });
 }
 
 fn search_field(app: &mut App, ui: &mut Ui) {
@@ -311,7 +389,13 @@ fn search_field(app: &mut App, ui: &mut Ui) {
     let w = (ui.available_width() - 8.0).clamp(160.0, 340.0);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 32.0), Sense::hover());
     let p = ui.painter();
-    p.rect(rect, CornerRadius::same(9), if pal.dark { pal.raised } else { pal.card }, Stroke::new(1.0, theme::lerp(pal.raised, pal.border, 0.8)), StrokeKind::Inside);
+    p.rect(
+        rect,
+        CornerRadius::same(9),
+        if pal.dark { pal.raised } else { pal.card },
+        Stroke::new(1.0, theme::lerp(pal.raised, pal.border, 0.8)),
+        StrokeKind::Inside,
+    );
     icons::search(p, Pos2::new(rect.left() + 16.0, rect.center().y), 16.0, pal.text3);
     let te_rect = Rect::from_min_max(Pos2::new(rect.left() + 30.0, rect.top() + 3.0), Pos2::new(rect.right() - 8.0, rect.bottom() - 3.0));
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(te_rect).layout(Layout::left_to_right(Align::Center)));
@@ -386,7 +470,13 @@ fn source_picker(app: &mut App, ui: &mut Ui) {
     let w = 300.0;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 36.0), Sense::click());
     let p = ui.painter();
-    let fill = if resp.hovered() { pal.hover } else if pal.dark { pal.raised } else { pal.card };
+    let fill = if resp.hovered() {
+        pal.hover
+    } else if pal.dark {
+        pal.raised
+    } else {
+        pal.card
+    };
     p.rect(rect, CornerRadius::same(10), fill, Stroke::new(1.0, theme::lerp(pal.raised, pal.border, 0.8)), StrokeKind::Inside);
     match &app.source {
         Some(Source::Folder(_)) | Some(Source::Multi(_)) => icons::folder(p, Pos2::new(rect.left() + 20.0, rect.center().y), 18.0, pal.accent),
@@ -433,7 +523,13 @@ fn source_picker(app: &mut App, ui: &mut Ui) {
                 let bar = Rect::from_min_size(Pos2::new(r.left() + 40.0, r.top() + 27.0), Vec2::new(r.width() - 50.0, 5.0));
                 p.rect_filled(bar, CornerRadius::same(3), theme::with_alpha(pal.text3, 0.25));
                 let used = if v.total > 0 { 1.0 - v.free as f32 / v.total as f32 } else { 0.0 };
-                let col = if used > 0.9 { pal.danger } else if used > 0.75 { pal.warning } else { pal.accent };
+                let col = if used > 0.9 {
+                    pal.danger
+                } else if used > 0.75 {
+                    pal.warning
+                } else {
+                    pal.accent
+                };
                 p.rect_filled(Rect::from_min_size(bar.min, Vec2::new(bar.width() * used, 5.0)), CornerRadius::same(3), col);
                 p.text(Pos2::new(r.left() + 40.0, r.top() + 40.0), Align2::LEFT_CENTER, &v.fs_type, theme::regular(10.5), pal.text3);
                 if resp.clicked() {
@@ -460,109 +556,113 @@ fn source_picker(app: &mut App, ui: &mut Ui) {
 pub fn header(app: &mut App, ui: &mut Ui) {
     let pal = app.pal;
     let f = app.fmt();
-    egui::Panel::top("header")
-        .frame(egui::Frame::new().fill(pal.bg).inner_margin(Margin { left: 14, right: 14, top: 12, bottom: 2 }))
-        .show(ui, |ui| {
-            card(ui, &pal, |ui| {
-                ui.set_min_height(74.0);
-                let r = ui.max_rect();
-                let (rect, _) = ui.allocate_exact_size(Vec2::new(r.width(), 74.0), Sense::hover());
-                let p = ui.painter();
-                let (vol, title, sub) = match &app.tree {
-                    Some(t) => {
-                        let title = if t.roots.len() == 1 { t.name(t.roots[0]).to_string() } else { format!("{} locations", t.roots.len()) };
-                        let mut sub = t.volume.fs_type.clone();
-                        if !t.volume.label.is_empty() {
-                            if !sub.is_empty() {
-                                sub.push_str(" · ");
-                            }
-                            sub.push_str(&t.volume.label);
+    egui::Panel::top("header").frame(egui::Frame::new().fill(pal.bg).inner_margin(Margin { left: 14, right: 14, top: 12, bottom: 2 })).show(ui, |ui| {
+        card(ui, &pal, |ui| {
+            ui.set_min_height(74.0);
+            let r = ui.max_rect();
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(r.width(), 74.0), Sense::hover());
+            let p = ui.painter();
+            let (vol, title, sub) = match &app.tree {
+                Some(t) => {
+                    let title = if t.roots.len() == 1 { t.name(t.roots[0]).to_string() } else { format!("{} locations", t.roots.len()) };
+                    let mut sub = t.volume.fs_type.clone();
+                    if !t.volume.label.is_empty() {
+                        if !sub.is_empty() {
+                            sub.push_str(" · ");
                         }
-                        if app.base_tree.is_some() {
-                            sub.push_str(" · filtered");
-                        }
-                        (t.volume.clone(), title, sub)
+                        sub.push_str(&t.volume.label);
                     }
-                    None => (Default::default(), app.source.as_ref().map(|s| s.label()).unwrap_or_default(), "Not scanned yet".into()),
-                };
-                // Title block
-                let x0 = rect.left() + 18.0;
-                p.text(Pos2::new(x0, rect.top() + 24.0), Align2::LEFT_CENTER, &title, theme::semibold(17.0), pal.text);
-                p.text(Pos2::new(x0, rect.top() + 47.0), Align2::LEFT_CENTER, &sub, theme::regular(11.5), pal.text2);
-                // Capacity bar
-                let bar_l = rect.left() + (rect.width() * 0.26).max(220.0);
-                let stats_w = 430.0f32.min(rect.width() * 0.42);
-                let bar_r = rect.right() - stats_w - 24.0;
-                if bar_r > bar_l + 60.0 {
-                    let bar = Rect::from_min_max(Pos2::new(bar_l, rect.center().y - 5.0), Pos2::new(bar_r, rect.center().y + 5.0));
-                    p.rect_filled(bar, CornerRadius::same(5), theme::with_alpha(pal.text3, 0.22));
-                    if vol.total > 0 {
-                        let scanned = app.tree.as_ref().map(|t| t.total_alloc().max(t.total_size())).unwrap_or(0).min(vol.used());
-                        let used = vol.used() as f32 / vol.total as f32;
-                        let res = vol.reserved as f32 / vol.total as f32;
-                        let sc = scanned as f32 / vol.total as f32;
-                        let w = bar.width();
-                        p.rect_filled(Rect::from_min_size(bar.min, Vec2::new(w * used, 10.0)), CornerRadius::same(5), theme::with_alpha(pal.accent, 0.45));
-                        p.rect_filled(Rect::from_min_size(bar.min, Vec2::new(w * sc, 10.0)), CornerRadius::same(5), pal.accent);
-                        if res > 0.0 {
-                            p.rect_filled(
-                                Rect::from_min_size(Pos2::new(bar.left() + w * used, bar.top()), Vec2::new((w * res).max(2.0), 10.0)),
-                                CornerRadius::same(2),
-                                pal.warning,
-                            );
-                        }
-                        let pct = format!("{:.0}% used", used * 100.0);
-                        p.text(Pos2::new(bar.left(), bar.top() - 11.0), Align2::LEFT_CENTER, pct, theme::medium(11.0), pal.text2);
-                        p.text(
-                            Pos2::new(bar.right(), bar.top() - 11.0),
-                            Align2::RIGHT_CENTER,
-                            format!("{} of {}", f.size(vol.used()), f.size(vol.total)),
-                            theme::regular(11.0),
-                            pal.text2,
+                    if app.base_tree.is_some() {
+                        sub.push_str(" · filtered");
+                    }
+                    (t.volume.clone(), title, sub)
+                }
+                None => (Default::default(), app.source.as_ref().map(|s| s.label()).unwrap_or_default(), "Not scanned yet".into()),
+            };
+            // Title block
+            let x0 = rect.left() + 18.0;
+            p.text(Pos2::new(x0, rect.top() + 24.0), Align2::LEFT_CENTER, &title, theme::semibold(17.0), pal.text);
+            p.text(Pos2::new(x0, rect.top() + 47.0), Align2::LEFT_CENTER, &sub, theme::regular(11.5), pal.text2);
+            // Capacity bar
+            let bar_l = rect.left() + (rect.width() * 0.26).max(220.0);
+            let stats_w = 430.0f32.min(rect.width() * 0.42);
+            let bar_r = rect.right() - stats_w - 24.0;
+            if bar_r > bar_l + 60.0 {
+                let bar = Rect::from_min_max(Pos2::new(bar_l, rect.center().y - 5.0), Pos2::new(bar_r, rect.center().y + 5.0));
+                p.rect_filled(bar, CornerRadius::same(5), theme::with_alpha(pal.text3, 0.22));
+                if vol.total > 0 {
+                    let scanned = app.tree.as_ref().map(|t| t.total_alloc().max(t.total_size())).unwrap_or(0).min(vol.used());
+                    let used = vol.used() as f32 / vol.total as f32;
+                    let res = vol.reserved as f32 / vol.total as f32;
+                    let sc = scanned as f32 / vol.total as f32;
+                    let w = bar.width();
+                    p.rect_filled(Rect::from_min_size(bar.min, Vec2::new(w * used, 10.0)), CornerRadius::same(5), theme::with_alpha(pal.accent, 0.45));
+                    p.rect_filled(Rect::from_min_size(bar.min, Vec2::new(w * sc, 10.0)), CornerRadius::same(5), pal.accent);
+                    if res > 0.0 {
+                        p.rect_filled(
+                            Rect::from_min_size(Pos2::new(bar.left() + w * used, bar.top()), Vec2::new((w * res).max(2.0), 10.0)),
+                            CornerRadius::same(2),
+                            pal.warning,
                         );
-                        if let Some(j) = &app.scan {
-                            let exp = j.progress.expected.load(Ordering::Relaxed).max(1);
-                            let done = j.progress.bytes.load(Ordering::Relaxed) as f32 / exp as f32;
-                            p.text(Pos2::new(bar.left(), bar.bottom() + 12.0), Align2::LEFT_CENTER, format!("Rescanning… {:.0}%", (done * 100.0).min(99.0)), theme::regular(11.0), pal.accent);
-                        } else if scanned > 0 && vol.used() > scanned + vol.total / 200 {
-                            p.text(
-                                Pos2::new(bar.left(), bar.bottom() + 12.0),
-                                Align2::LEFT_CENTER,
-                                format!("{} not in scan (other users, system, metadata)", f.size(vol.used() - scanned)),
-                                theme::regular(10.5),
-                                pal.text3,
-                            );
-                        }
+                    }
+                    let pct = format!("{:.0}% used", used * 100.0);
+                    p.text(Pos2::new(bar.left(), bar.top() - 11.0), Align2::LEFT_CENTER, pct, theme::medium(11.0), pal.text2);
+                    p.text(
+                        Pos2::new(bar.right(), bar.top() - 11.0),
+                        Align2::RIGHT_CENTER,
+                        format!("{} of {}", f.size(vol.used()), f.size(vol.total)),
+                        theme::regular(11.0),
+                        pal.text2,
+                    );
+                    if let Some(j) = &app.scan {
+                        let exp = j.progress.expected.load(Ordering::Relaxed).max(1);
+                        let done = j.progress.bytes.load(Ordering::Relaxed) as f32 / exp as f32;
+                        p.text(
+                            Pos2::new(bar.left(), bar.bottom() + 12.0),
+                            Align2::LEFT_CENTER,
+                            format!("Rescanning… {:.0}%", (done * 100.0).min(99.0)),
+                            theme::regular(11.0),
+                            pal.accent,
+                        );
+                    } else if scanned > 0 && vol.used() > scanned + vol.total / 200 {
+                        p.text(
+                            Pos2::new(bar.left(), bar.bottom() + 12.0),
+                            Align2::LEFT_CENTER,
+                            format!("{} not in scan (other users, system, metadata)", f.size(vol.used() - scanned)),
+                            theme::regular(10.5),
+                            pal.text3,
+                        );
                     }
                 }
-                // Stats
-                let mut sx = rect.right() - stats_w;
-                let stats: Vec<(&str, String, String)> = vec![
-                    ("TOTAL", if vol.total > 0 { f.size(vol.total) } else { "n/a".into() }, String::new()),
-                    (
-                        "USED",
-                        if vol.total > 0 { f.size(vol.used()) } else { "n/a".into() },
-                        if vol.total > 0 { format!("{:.1}%", vol.used() as f64 / vol.total as f64 * 100.0) } else { String::new() },
-                    ),
-                    (
-                        "FREE",
-                        if vol.total > 0 { f.size(vol.free) } else { "n/a".into() },
-                        if vol.total > 0 { format!("{:.1}%", vol.free as f64 / vol.total as f64 * 100.0) } else { String::new() },
-                    ),
-                    ("RESERVED", if vol.total > 0 { f.size(vol.reserved) } else { "n/a".into() }, String::new()),
-                ];
-                let cw = stats_w / stats.len() as f32;
-                for (k, v, sub) in stats {
-                    p.line_segment([Pos2::new(sx, rect.top() + 18.0), Pos2::new(sx, rect.bottom() - 18.0)], Stroke::new(1.0, pal.separator));
-                    p.text(Pos2::new(sx + 14.0, rect.top() + 22.0), Align2::LEFT_CENTER, k, theme::semibold(10.0), pal.text3);
-                    p.text(Pos2::new(sx + 14.0, rect.top() + 42.0), Align2::LEFT_CENTER, v, theme::semibold(14.0), pal.text);
-                    if !sub.is_empty() {
-                        p.text(Pos2::new(sx + 14.0, rect.top() + 59.0), Align2::LEFT_CENTER, sub, theme::regular(10.5), pal.text2);
-                    }
-                    sx += cw;
+            }
+            // Stats
+            let mut sx = rect.right() - stats_w;
+            let stats: Vec<(&str, String, String)> = vec![
+                ("TOTAL", if vol.total > 0 { f.size(vol.total) } else { "n/a".into() }, String::new()),
+                (
+                    "USED",
+                    if vol.total > 0 { f.size(vol.used()) } else { "n/a".into() },
+                    if vol.total > 0 { format!("{:.1}%", vol.used() as f64 / vol.total as f64 * 100.0) } else { String::new() },
+                ),
+                (
+                    "FREE",
+                    if vol.total > 0 { f.size(vol.free) } else { "n/a".into() },
+                    if vol.total > 0 { format!("{:.1}%", vol.free as f64 / vol.total as f64 * 100.0) } else { String::new() },
+                ),
+                ("RESERVED", if vol.total > 0 { f.size(vol.reserved) } else { "n/a".into() }, String::new()),
+            ];
+            let cw = stats_w / stats.len() as f32;
+            for (k, v, sub) in stats {
+                p.line_segment([Pos2::new(sx, rect.top() + 18.0), Pos2::new(sx, rect.bottom() - 18.0)], Stroke::new(1.0, pal.separator));
+                p.text(Pos2::new(sx + 14.0, rect.top() + 22.0), Align2::LEFT_CENTER, k, theme::semibold(10.0), pal.text3);
+                p.text(Pos2::new(sx + 14.0, rect.top() + 42.0), Align2::LEFT_CENTER, v, theme::semibold(14.0), pal.text);
+                if !sub.is_empty() {
+                    p.text(Pos2::new(sx + 14.0, rect.top() + 59.0), Align2::LEFT_CENTER, sub, theme::regular(10.5), pal.text2);
                 }
-            });
+                sx += cw;
+            }
         });
+    });
 }
 
 // ------------------------------------------------------------------ status bar
@@ -570,53 +670,52 @@ pub fn header(app: &mut App, ui: &mut Ui) {
 pub fn status_bar(app: &mut App, ui: &mut Ui) {
     let pal = app.pal;
     let f = app.fmt();
-    egui::Panel::bottom("status")
-        .frame(egui::Frame::new().fill(pal.chrome).inner_margin(Margin::symmetric(14, 5)))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 16.0;
-                let dot = if app.scan.is_some() { pal.warning } else if app.tree.is_some() { pal.success } else { pal.text3 };
-                let (r, _) = ui.allocate_exact_size(Vec2::new(8.0, 14.0), Sense::hover());
-                ui.painter().circle_filled(r.center(), 3.5, dot);
-                let status = if let Some(j) = &app.scan {
-                    format!(
-                        "Scanning… Folders: {}  Files: {}",
-                        format::thousands(j.progress.folders.load(Ordering::Relaxed)),
-                        format::thousands(j.progress.files.load(Ordering::Relaxed))
-                    )
-                } else {
-                    app.status.clone()
-                };
-                ui.label(RichText::new(status).font(theme::regular(11.5)).color(pal.text2));
-                if let Some(t) = &app.tree {
-                    let ids = app.targets();
-                    if !ids.is_empty() {
-                        let (mut files, mut size, mut alloc) = (0u64, 0u64, 0u64);
-                        for &id in &ids {
-                            let n = &t.nodes[id as usize];
-                            files += if n.is_dir() { n.files as u64 } else { 1 };
-                            size += n.size;
-                            alloc += n.alloc;
-                        }
-                        ui.label(
-                            RichText::new(format!(
-                                "Selected Files: {}   Total Size: {}   Allocated: {}",
-                                format::thousands(files),
-                                f.size(size),
-                                f.size(alloc)
-                            ))
+    egui::Panel::bottom("status").frame(egui::Frame::new().fill(pal.chrome).inner_margin(Margin::symmetric(14, 5))).show(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 16.0;
+            let dot = if app.scan.is_some() {
+                pal.warning
+            } else if app.tree.is_some() {
+                pal.success
+            } else {
+                pal.text3
+            };
+            let (r, _) = ui.allocate_exact_size(Vec2::new(8.0, 14.0), Sense::hover());
+            ui.painter().circle_filled(r.center(), 3.5, dot);
+            let status = if let Some(j) = &app.scan {
+                format!(
+                    "Scanning… Folders: {}  Files: {}",
+                    format::thousands(j.progress.folders.load(Ordering::Relaxed)),
+                    format::thousands(j.progress.files.load(Ordering::Relaxed))
+                )
+            } else {
+                app.status.clone()
+            };
+            ui.label(RichText::new(status).font(theme::regular(11.5)).color(pal.text2));
+            if let Some(t) = &app.tree {
+                let ids = app.targets();
+                if !ids.is_empty() {
+                    let (mut files, mut size, mut alloc) = (0u64, 0u64, 0u64);
+                    for &id in &ids {
+                        let n = &t.nodes[id as usize];
+                        files += if n.is_dir() { n.files as u64 } else { 1 };
+                        size += n.size;
+                        alloc += n.alloc;
+                    }
+                    ui.label(
+                        RichText::new(format!("Selected Files: {}   Total Size: {}   Allocated: {}", format::thousands(files), f.size(size), f.size(alloc)))
                             .font(theme::regular(11.5))
                             .color(pal.text2),
-                        );
-                    }
+                    );
                 }
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if !app.hover_path.is_empty() {
-                        ui.add(egui::Label::new(RichText::new(&app.hover_path).font(theme::regular(11.5)).color(pal.text3)).truncate());
-                    }
-                });
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if !app.hover_path.is_empty() {
+                    ui.add(egui::Label::new(RichText::new(&app.hover_path).font(theme::regular(11.5)).color(pal.text3)).truncate());
+                }
             });
         });
+    });
 }
 
 // ------------------------------------------------------------------ banners
@@ -630,50 +729,49 @@ pub fn banners(app: &mut App, ui: &mut Ui) {
     if !show_admin && !show_denied {
         return;
     }
-    egui::Panel::top("banners")
-        .frame(egui::Frame::new().fill(pal.bg).inner_margin(Margin { left: 14, right: 14, top: 10, bottom: 0 }))
-        .show(ui, |ui| {
-            egui::Frame::new()
-                .fill(theme::with_alpha(pal.warning, if pal.dark { 0.14 } else { 0.12 }))
-                .stroke(Stroke::new(1.0, theme::with_alpha(pal.warning, 0.35)))
-                .corner_radius(CornerRadius::same(10))
-                .inner_margin(Margin::symmetric(12, 8))
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        let (r, _) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::hover());
-                        icons::warning(ui.painter(), r.center(), 18.0, pal.warning);
-                        let text = if show_admin {
-                            "Administrator rights enable high-speed NTFS scanning (reading the MFT directly) and access to all system files and folders.".to_string()
-                        } else {
-                            format!(
-                                "{} folder{} couldn't be read during the scan (permission denied). Their contents aren't included.",
-                                format::thousands(denied as u64),
-                                if denied == 1 { "" } else { "s" }
-                            )
-                        };
-                        ui.label(RichText::new(text).color(pal.text).font(theme::regular(12.5)));
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui.add(egui::Button::new("Dismiss").frame(false)).clicked() {
-                                if show_admin {
-                                    app.admin_dismissed = true;
-                                } else {
-                                    app.denied_dismissed = true;
-                                }
-                            }
+    egui::Panel::top("banners").frame(egui::Frame::new().fill(pal.bg).inner_margin(Margin { left: 14, right: 14, top: 10, bottom: 0 })).show(ui, |ui| {
+        egui::Frame::new()
+            .fill(theme::with_alpha(pal.warning, if pal.dark { 0.14 } else { 0.12 }))
+            .stroke(Stroke::new(1.0, theme::with_alpha(pal.warning, 0.35)))
+            .corner_radius(CornerRadius::same(10))
+            .inner_margin(Margin::symmetric(12, 8))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::hover());
+                    icons::warning(ui.painter(), r.center(), 18.0, pal.warning);
+                    let text = if show_admin {
+                        "Administrator rights enable high-speed NTFS scanning (reading the MFT directly) and access to all system files and folders."
+                            .to_string()
+                    } else {
+                        format!(
+                            "{} folder{} couldn't be read during the scan (permission denied). Their contents aren't included.",
+                            format::thousands(denied as u64),
+                            if denied == 1 { "" } else { "s" }
+                        )
+                    };
+                    ui.label(RichText::new(text).color(pal.text).font(theme::regular(12.5)));
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui.add(egui::Button::new("Dismiss").frame(false)).clicked() {
                             if show_admin {
-                                if ui.add(egui::Button::new("Don't show again").frame(false)).clicked() {
-                                    app.s.dont_show_admin_warning = true;
-                                }
-                            } else if ui.add(egui::Button::new("Show folders").frame(false)).clicked() {
-                                app.dlg.denied = true;
+                                app.admin_dismissed = true;
+                            } else {
+                                app.denied_dismissed = true;
                             }
-                            if ghost_button(ui, &pal, "Restart as Administrator").clicked() {
-                                app.run(Cmd::RestartAdmin, &ctx);
+                        }
+                        if show_admin {
+                            if ui.add(egui::Button::new("Don't show again").frame(false)).clicked() {
+                                app.s.dont_show_admin_warning = true;
                             }
-                        });
+                        } else if ui.add(egui::Button::new("Show folders").frame(false)).clicked() {
+                            app.dlg.denied = true;
+                        }
+                        if ghost_button(ui, &pal, "Restart as Administrator").clicked() {
+                            app.run(Cmd::RestartAdmin, &ctx);
+                        }
                     });
                 });
-        });
+            });
+    });
 }
 
 // ------------------------------------------------------------------ filter panel
@@ -681,33 +779,31 @@ pub fn banners(app: &mut App, ui: &mut Ui) {
 pub fn filter_panel(app: &mut App, ui: &mut Ui) {
     let pal = app.pal;
     let ctx = ui.ctx().clone();
-    egui::Panel::top("filter_panel")
-        .frame(egui::Frame::new().fill(pal.bg).inner_margin(Margin { left: 14, right: 14, top: 12, bottom: 0 }))
-        .show(ui, |ui| {
-            card(ui, &pal, |ui| {
-                egui::Frame::new().inner_margin(Margin::symmetric(16, 12)).show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Filter Scan Results").font(theme::semibold(13.0)));
-                        ui.add_space(12.0);
-                        ui.radio_value(&mut app.s.filter_match_path, false, "Match file name only");
-                        ui.radio_value(&mut app.s.filter_match_path, true, "Match entire path");
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if primary_button(ui, &pal, "Apply Filter", icons::filter).on_hover_text("Shift+F5").clicked() {
-                                app.run(Cmd::ApplyFilter, &ctx);
-                            }
-                            if ghost_button(ui, &pal, "Clear").clicked() {
-                                app.run(Cmd::ClearFilter, &ctx);
-                            }
-                        });
+    egui::Panel::top("filter_panel").frame(egui::Frame::new().fill(pal.bg).inner_margin(Margin { left: 14, right: 14, top: 12, bottom: 0 })).show(ui, |ui| {
+        card(ui, &pal, |ui| {
+            egui::Frame::new().inner_margin(Margin::symmetric(16, 12)).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Filter Scan Results").font(theme::semibold(13.0)));
+                    ui.add_space(12.0);
+                    ui.radio_value(&mut app.s.filter_match_path, false, "Match file name only");
+                    ui.radio_value(&mut app.s.filter_match_path, true, "Match entire path");
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if primary_button(ui, &pal, "Apply Filter", icons::filter).on_hover_text("Shift+F5").clicked() {
+                            app.run(Cmd::ApplyFilter, &ctx);
+                        }
+                        if ghost_button(ui, &pal, "Clear").clicked() {
+                            app.run(Cmd::ClearFilter, &ctx);
+                        }
                     });
-                    ui.add_space(6.0);
-                    let hist_inc = app.s.include_history.clone();
-                    let hist_exc = app.s.exclude_history.clone();
-                    filter_row(ui, &pal, "Include", &mut app.filter_include, &hist_inc, "e.g.  *.mp4|*.mkv   >100mb   \\Videos\\");
-                    filter_row(ui, &pal, "Exclude", &mut app.filter_exclude, &hist_exc, "e.g.  *.tmp   node_modules");
                 });
+                ui.add_space(6.0);
+                let hist_inc = app.s.include_history.clone();
+                let hist_exc = app.s.exclude_history.clone();
+                filter_row(ui, &pal, "Include", &mut app.filter_include, &hist_inc, "e.g.  *.mp4|*.mkv   >100mb   \\Videos\\");
+                filter_row(ui, &pal, "Exclude", &mut app.filter_exclude, &hist_exc, "e.g.  *.tmp   node_modules");
             });
         });
+    });
 }
 
 fn filter_row(ui: &mut Ui, pal: &Palette, label: &str, text: &mut String, history: &[String], hint: &str) {
@@ -720,11 +816,7 @@ fn filter_row(ui: &mut Ui, pal: &Palette, label: &str, text: &mut String, histor
             job.wrap.max_width = wrap;
             ui.fonts_mut(|f| f.layout_job(job))
         };
-        let te = egui::TextEdit::singleline(text)
-            .hint_text(hint)
-            .desired_width(w)
-            .margin(Margin::symmetric(8, 5))
-            .layouter(&mut layouter);
+        let te = egui::TextEdit::singleline(text).hint_text(hint).desired_width(w).margin(Margin::symmetric(8, 5)).layouter(&mut layouter);
         ui.add(te);
         let resp = icon_button(ui, pal, false, "History", |p, c, col| icons::chevron(p, c, 14.0, true, col));
         let popup_id = ui.scope_id().with(("filter_hist", label));
@@ -850,9 +942,7 @@ pub fn about(app: &mut App, ui: &mut Ui) {
                          without touching the disk again.",
                     );
                     ui.add_space(8.0);
-                    ui.label(
-                        RichText::new("Take care not to delete files required by your operating system or applications.").color(pal.warning),
-                    );
+                    ui.label(RichText::new("Take care not to delete files required by your operating system or applications.").color(pal.warning));
                 });
             });
             ui.add_space(14.0);

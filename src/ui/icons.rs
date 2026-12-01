@@ -7,11 +7,7 @@ pub fn folder(p: &Painter, c: Pos2, s: f32, color: Color32) {
     let h = s * 0.78;
     let r = Rect::from_center_size(c + Vec2::new(0.0, s * 0.04), Vec2::new(w, h));
     let tab = Rect::from_min_size(r.min - Vec2::new(0.0, s * 0.10), Vec2::new(w * 0.44, s * 0.24));
-    let dark = Color32::from_rgb(
-        (color.r() as f32 * 0.78) as u8,
-        (color.g() as f32 * 0.78) as u8,
-        (color.b() as f32 * 0.78) as u8,
-    );
+    let dark = Color32::from_rgb((color.r() as f32 * 0.78) as u8, (color.g() as f32 * 0.78) as u8, (color.b() as f32 * 0.78) as u8);
     p.rect_filled(tab, CornerRadius::same((s * 0.12) as u8), dark);
     p.rect_filled(r, CornerRadius::same((s * 0.14) as u8), dark);
     let front = Rect::from_min_max(Pos2::new(r.left(), r.top() + h * 0.18), r.max);
@@ -23,13 +19,7 @@ pub fn file(p: &Painter, c: Pos2, s: f32, body: Color32, accent: Color32) {
     let h = s;
     let r = Rect::from_center_size(c, Vec2::new(w, h));
     let fold = s * 0.28;
-    let pts = vec![
-        r.left_top(),
-        Pos2::new(r.right() - fold, r.top()),
-        Pos2::new(r.right(), r.top() + fold),
-        r.right_bottom(),
-        r.left_bottom(),
-    ];
+    let pts = vec![r.left_top(), Pos2::new(r.right() - fold, r.top()), Pos2::new(r.right(), r.top() + fold), r.right_bottom(), r.left_bottom()];
     p.add(Shape::convex_polygon(pts, body, Stroke::NONE));
     p.add(Shape::convex_polygon(
         vec![Pos2::new(r.right() - fold, r.top()), Pos2::new(r.right(), r.top() + fold), Pos2::new(r.right() - fold, r.top() + fold)],
@@ -99,11 +89,7 @@ pub fn stop(p: &Painter, c: Pos2, s: f32, color: Color32) {
 
 pub fn play(p: &Painter, c: Pos2, s: f32, color: Color32) {
     let h = s * 0.26;
-    p.add(Shape::convex_polygon(
-        vec![Pos2::new(c.x - h * 0.8, c.y - h), Pos2::new(c.x + h, c.y), Pos2::new(c.x - h * 0.8, c.y + h)],
-        color,
-        Stroke::NONE,
-    ));
+    p.add(Shape::convex_polygon(vec![Pos2::new(c.x - h * 0.8, c.y - h), Pos2::new(c.x + h, c.y), Pos2::new(c.x - h * 0.8, c.y + h)], color, Stroke::NONE));
 }
 
 pub fn up(p: &Painter, c: Pos2, s: f32, color: Color32) {

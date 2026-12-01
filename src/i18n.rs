@@ -71,8 +71,7 @@ pub fn available() -> Vec<(String, String)> {
 /// Load a language; an empty code (or a missing file) resets to English.
 pub fn load(code: &str) -> bool {
     let mut map = HashMap::new();
-    let ok = !code.is_empty()
-        && std::fs::read_to_string(po_path(code)).map(|s| parse_po(&s, &mut map)).is_ok();
+    let ok = !code.is_empty() && std::fs::read_to_string(po_path(code)).map(|s| parse_po(&s, &mut map)).is_ok();
     *table().write() = map;
     ok
 }
@@ -195,10 +194,7 @@ mod tests {
     #[test]
     fn parses_po() {
         let mut m = HashMap::new();
-        parse_po(
-            "# c\nmsgid \"\"\nmsgstr \"Header\\n\"\n\nmsgid \"&File\"\nmsgstr \"&Datei\"\n\nmsgid \"a\"\n\"b\"\nmsgstr \"x\\ty\"\n",
-            &mut m,
-        );
+        parse_po("# c\nmsgid \"\"\nmsgstr \"Header\\n\"\n\nmsgid \"&File\"\nmsgstr \"&Datei\"\n\nmsgid \"a\"\n\"b\"\nmsgstr \"x\\ty\"\n", &mut m);
         assert_eq!(m.get("File").map(String::as_str), Some("Datei"));
         assert_eq!(m.get("&File").map(String::as_str), Some("&Datei"));
         assert_eq!(m.get("ab").map(String::as_str), Some("x\ty"));
