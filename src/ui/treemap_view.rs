@@ -147,10 +147,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     if let Some(pos) = resp.hover_pos() {
         let (x, y) = to_px(pos);
         app.tm.hover = treemap::hit_test(&app.tm.layout, x, y);
-        if let Some(i) = app.tm.hover {
-            if let ItemKind::Node(id) = app.tm.layout.items[i].kind {
-                app.hover_path = app.tree.as_ref().unwrap().path(id);
-            }
+        if let Some(i) = app.tm.hover
+            && let ItemKind::Node(id) = app.tm.layout.items[i].kind
+        {
+            app.hover_path = app.tree.as_ref().unwrap().path(id);
         }
     }
     let painter = ui.painter_at(canvas);
@@ -175,11 +175,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         // Parent folder outline gives context.
         if let ItemKind::Node(id) = app.tm.layout.items[i].kind {
             let p = t.parent(id);
-            if p != crate::model::NONE {
-                if let Some(pi) = treemap::find_item(&app.tm.layout, t, p) {
-                    let pr = to_pt(&app.tm.layout.items[pi].rect);
-                    painter.rect_stroke(pr, CornerRadius::ZERO, Stroke::new(1.0, Color32::from_white_alpha(90)), StrokeKind::Inside);
-                }
+            if p != crate::model::NONE
+                && let Some(pi) = treemap::find_item(&app.tm.layout, t, p)
+            {
+                let pr = to_pt(&app.tm.layout.items[pi].rect);
+                painter.rect_stroke(pr, CornerRadius::ZERO, Stroke::new(1.0, Color32::from_white_alpha(90)), StrokeKind::Inside);
             }
         }
     }
@@ -201,36 +201,33 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         resp.clone().on_hover_text_at_pointer(tip);
     }
 
-    if resp.clicked() {
-        if let Some(i) = app.tm.hover {
-            if let ItemKind::Node(id) = app.tm.layout.items[i].kind {
-                app.select_node(id);
+    if resp.clicked()
+        && let Some(i) = app.tm.hover
+        && let ItemKind::Node(id) = app.tm.layout.items[i].kind
+    {
+        app.select_node(id);
+    }
+    if resp.double_clicked()
+        && let Some(i) = app.tm.hover
+        && let ItemKind::Node(id) = app.tm.layout.items[i].kind
+    {
+        let t = app.tree.as_ref().unwrap();
+        if !t.nodes[id as usize].is_dir() && app.s.double_click_open {
+            app.sel = vec![id];
+            app.run(Cmd::Open, &ctx);
+        } else {
+            let z = if t.nodes[id as usize].is_dir() { id } else { t.parent(id) };
+            if z != crate::model::NONE {
+                app.tm.zoom = Some(z);
+                app.tm.dirty = true;
             }
         }
     }
-    if resp.double_clicked() {
-        if let Some(i) = app.tm.hover {
-            if let ItemKind::Node(id) = app.tm.layout.items[i].kind {
-                let t = app.tree.as_ref().unwrap();
-                if !t.nodes[id as usize].is_dir() && app.s.double_click_open {
-                    app.sel = vec![id];
-                    app.run(Cmd::Open, &ctx);
-                } else {
-                    let z = if t.nodes[id as usize].is_dir() { id } else { t.parent(id) };
-                    if z != crate::model::NONE {
-                        app.tm.zoom = Some(z);
-                        app.tm.dirty = true;
-                    }
-                }
-            }
-        }
-    }
-    if resp.secondary_clicked() {
-        if let Some(i) = app.tm.hover {
-            if let ItemKind::Node(id) = app.tm.layout.items[i].kind {
-                app.select_node(id);
-            }
-        }
+    if resp.secondary_clicked()
+        && let Some(i) = app.tm.hover
+        && let ItemKind::Node(id) = app.tm.layout.items[i].kind
+    {
+        app.select_node(id);
     }
     let mut cmd = None;
     resp.context_menu(|ui| {

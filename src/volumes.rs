@@ -114,7 +114,8 @@ pub fn mount_sources() -> std::sync::Arc<Vec<(PathBuf, String)>> {
     use parking_lot::Mutex;
     use std::sync::{Arc, OnceLock};
     use std::time::Instant;
-    static CACHE: OnceLock<Mutex<(Instant, Arc<Vec<(PathBuf, String)>>)>> = OnceLock::new();
+    type Mounts = Arc<Vec<(PathBuf, String)>>;
+    static CACHE: OnceLock<Mutex<(Instant, Mounts)>> = OnceLock::new();
     let c = CACHE.get_or_init(|| Mutex::new((Instant::now(), Arc::new(linux_mounts().into_iter().map(|m| (m.0, m.2)).collect()))));
     let mut g = c.lock();
     if g.0.elapsed().as_secs() > 5 {
@@ -129,12 +130,13 @@ fn unescape_mount(s: &str) -> String {
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
-        if b[i] == b'\\' && i + 3 < b.len() {
-            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 4], 8) {
-                out.push(v);
-                i += 4;
-                continue;
-            }
+        if b[i] == b'\\'
+            && i + 3 < b.len()
+            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 4], 8)
+        {
+            out.push(v);
+            i += 4;
+            continue;
         }
         out.push(b[i]);
         i += 1;

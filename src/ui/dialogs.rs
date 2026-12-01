@@ -100,10 +100,10 @@ fn buttons(ui: &mut Ui, pal: &Palette, ok: &str, cancel: Option<&str>) -> (bool,
         if chrome::primary_button(ui, pal, ok, |_, _, _, _| {}).clicked() {
             r.0 = true;
         }
-        if let Some(c) = cancel {
-            if chrome::ghost_button(ui, pal, c).clicked() {
-                r.1 = true;
-            }
+        if let Some(c) = cancel
+            && chrome::ghost_button(ui, pal, c).clicked()
+        {
+            r.1 = true;
         }
     });
     if ui.input(|i| i.key_pressed(egui::Key::Enter)) && !ui.ctx().egui_wants_keyboard_input() {
@@ -786,11 +786,11 @@ fn multi(app: &mut App, ctx: &egui::Context) {
             }
         });
         ui.horizontal(|ui| {
-            if chrome::ghost_button(ui, &pal, "Add Folder…").clicked() {
-                if let Some(p) = rfd::FileDialog::new().pick_folder() {
-                    let l = p.display().to_string();
-                    items.push((p, l, true, true));
-                }
+            if chrome::ghost_button(ui, &pal, "Add Folder…").clicked()
+                && let Some(p) = rfd::FileDialog::new().pick_folder()
+            {
+                let l = p.display().to_string();
+                items.push((p, l, true, true));
             }
             if chrome::ghost_button(ui, &pal, "Select All").clicked() {
                 items.iter_mut().for_each(|i| i.2 = true);

@@ -235,10 +235,10 @@ fn special_op(s: &str) -> Option<Kind> {
         Some(f @ (Field::NameLen | Field::PathLen | Field::DupCount)) => Some(Kind::Num(f, op, val.parse().ok()?)),
         Some(f) => Some(Kind::Num(f, op, parse_size(val)?)),
         None => {
-            if let Some(n) = parse_size(val) {
-                if !(val.contains('/') || val.matches('-').count() >= 2) {
-                    return Some(Kind::Num(Field::Size, op, n));
-                }
+            if let Some(n) = parse_size(val)
+                && !(val.contains('/') || val.matches('-').count() >= 2)
+            {
+                return Some(Kind::Num(Field::Size, op, n));
             }
             let (a, b) = parse_date(val)?;
             Some(Kind::Date(op, a, b))
@@ -287,12 +287,12 @@ fn parse_item(raw: &str, full_path: bool) -> Option<Item> {
     if pat == "*" || pat == "*.*" {
         return Some(Item { not, kind: Kind::Any, path: false });
     }
-    if !path {
-        if let Some(e) = pat.strip_prefix("*.") {
-            if !e.is_empty() && !e.contains(['*', '?']) {
-                return Some(Item { not, kind: Kind::Ext(lower(e)), path: false });
-            }
-        }
+    if !path
+        && let Some(e) = pat.strip_prefix("*.")
+        && !e.is_empty()
+        && !e.contains(['*', '?'])
+    {
+        return Some(Item { not, kind: Kind::Ext(lower(e)), path: false });
     }
     if wild {
         if path && !pat.starts_with('*') {

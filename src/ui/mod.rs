@@ -283,13 +283,12 @@ impl App {
     pub fn start_scan(&mut self) {
         let Some(src) = self.source.clone() else { return };
         #[cfg(target_os = "linux")]
-        if let (Source::Volume(p) | Source::Folder(p), crate::scan::Elevation::None, false) = (&src, &self.elevation, self.ntfs_declined) {
-            if let Some(t) = crate::ntfs::linux_target(p) {
-                if !crate::ntfs::can_read_directly(&t.dev) {
-                    self.dlg.ntfs = Some(dialogs::NtfsAccess { dev: t.dev, password: String::new(), remember: false, error: None });
-                    return;
-                }
-            }
+        if let (Source::Volume(p) | Source::Folder(p), crate::scan::Elevation::None, false) = (&src, &self.elevation, self.ntfs_declined)
+            && let Some(t) = crate::ntfs::linux_target(p)
+            && !crate::ntfs::can_read_directly(&t.dev)
+        {
+            self.dlg.ntfs = Some(dialogs::NtfsAccess { dev: t.dev, password: String::new(), remember: false, error: None });
+            return;
         }
         if let Some(j) = &self.scan {
             j.progress.cancel.store(true, Ordering::Relaxed);
@@ -341,15 +340,15 @@ impl App {
                 if res.cancelled && res.note.as_deref() == Some("authentication failed") {
                     self.elevation = crate::scan::Elevation::None;
                     #[cfg(target_os = "linux")]
-                    if let Source::Volume(p) | Source::Folder(p) = &src {
-                        if let Some(t) = crate::ntfs::linux_target(p) {
-                            self.dlg.ntfs = Some(dialogs::NtfsAccess {
-                                dev: t.dev,
-                                password: String::new(),
-                                remember: false,
-                                error: Some("Incorrect password, try again.".into()),
-                            });
-                        }
+                    if let Source::Volume(p) | Source::Folder(p) = &src
+                        && let Some(t) = crate::ntfs::linux_target(p)
+                    {
+                        self.dlg.ntfs = Some(dialogs::NtfsAccess {
+                            dev: t.dev,
+                            password: String::new(),
+                            remember: false,
+                            error: Some("Incorrect password, try again.".into()),
+                        });
                     }
                     self.status = "Ready".into();
                     return;
@@ -364,11 +363,13 @@ impl App {
                     self.status = format!("{} · {n}", self.status);
                 }
                 self.install_tree(res.tree);
-                if self.s.monitor_changes && !matches!(src, Source::Csv(_)) && !res.cancelled {
-                    if let Some(t) = &self.tree {
-                        let roots: Vec<PathBuf> = t.roots.iter().map(|&r| PathBuf::from(t.path(r))).collect();
-                        self.monitor = monitor::Monitor::start(&roots, ctx.clone());
-                    }
+                if self.s.monitor_changes
+                    && !matches!(src, Source::Csv(_))
+                    && !res.cancelled
+                    && let Some(t) = &self.tree
+                {
+                    let roots: Vec<PathBuf> = t.roots.iter().map(|&r| PathBuf::from(t.path(r))).collect();
+                    self.monitor = monitor::Monitor::start(&roots, ctx.clone());
                 }
             }
             Ok(Err(e)) => {
@@ -389,10 +390,8 @@ impl App {
         self.base_tree = None;
         self.tree = Some(tree);
         self.reset_views();
-        if !self.s.include_filter.trim().is_empty() || !self.s.exclude_filter.trim().is_empty() {
-            if self.s.show_filter_panel {
-                self.apply_filter();
-            }
+        if (!self.s.include_filter.trim().is_empty() || !self.s.exclude_filter.trim().is_empty()) && self.s.show_filter_panel {
+            self.apply_filter();
         }
         self.denied_dismissed = false;
         crate::release_memory();
@@ -428,10 +427,10 @@ impl App {
         self.ext_rows.clear();
         if let Some(t) = &self.tree {
             self.sel.retain(|&id| !t.nodes[id as usize].is_deleted());
-            if let Some(z) = self.tm.zoom {
-                if t.nodes[z as usize].is_deleted() {
-                    self.tm.zoom = None;
-                }
+            if let Some(z) = self.tm.zoom
+                && t.nodes[z as usize].is_deleted()
+            {
+                self.tm.zoom = None;
             }
         }
     }
@@ -557,12 +556,12 @@ impl App {
                 self.rows_dirty = true;
             }
             Cmd::SelectParent => {
-                if let (Some(t), Some(&cur)) = (&self.tree, self.sel.first()) {
-                    if !t.is_root(cur) {
-                        let p = t.parent(cur);
-                        self.reselect_stack.push(cur);
-                        self.select_node(p);
-                    }
+                if let (Some(t), Some(&cur)) = (&self.tree, self.sel.first())
+                    && !t.is_root(cur)
+                {
+                    let p = t.parent(cur);
+                    self.reselect_stack.push(cur);
+                    self.select_node(p);
                 }
             }
             Cmd::ReselectChild => {
@@ -613,10 +612,10 @@ impl App {
             }
             Cmd::Copy | Cmd::Cut => {
                 let paths: Vec<PathBuf> = self.targets().iter().map(|&i| self.path_of(i)).collect();
-                if !paths.is_empty() {
-                    if let Err(e) = crate::actions::clipboard_files(&paths, cmd == Cmd::Cut) {
-                        self.error("Copy", &e);
-                    }
+                if !paths.is_empty()
+                    && let Err(e) = crate::actions::clipboard_files(&paths, cmd == Cmd::Cut)
+                {
+                    self.error("Copy", &e);
                 }
             }
             Cmd::DeleteToTrash | Cmd::DeletePermanently => {
@@ -629,10 +628,10 @@ impl App {
                 if !self.s.enable_rename {
                     return;
                 }
-                if let (Some(t), Some(&id)) = (&self.tree, self.targets().first()) {
-                    if !t.is_root(id) {
-                        self.rename = Some((id, t.name(id).to_string()));
-                    }
+                if let (Some(t), Some(&id)) = (&self.tree, self.targets().first())
+                    && !t.is_root(id)
+                {
+                    self.rename = Some((id, t.name(id).to_string()));
                 }
             }
             Cmd::Properties => {
@@ -653,20 +652,19 @@ impl App {
                 ctx.copy_text(text);
             }
             Cmd::ExportFileTypes => {
-                if self.tree.is_some() {
-                    if let Some(p) = rfd::FileDialog::new()
+                if self.tree.is_some()
+                    && let Some(p) = rfd::FileDialog::new()
                         .set_title("Export File Types to CSV file")
                         .add_filter("CSV file", &["csv"])
                         .add_filter("Tab Separated Values (.tsv)", &["tsv"])
                         .set_file_name(format!("DiskMosaic_FileTypes_{}.csv", chrono::Local::now().format("%Y%m%d%H%M%S")))
                         .save_file()
-                    {
-                        let tsv = p.extension().map(|e| e == "tsv").unwrap_or(false);
-                        let r = crate::csvio::export_file_types(self.tree.as_ref().unwrap(), &p, tsv, 0);
-                        match r {
-                            Ok(()) => self.status = "Export complete.".into(),
-                            Err(e) => self.error("Couldn't Export", &e.to_string()),
-                        }
+                {
+                    let tsv = p.extension().map(|e| e == "tsv").unwrap_or(false);
+                    let r = crate::csvio::export_file_types(self.tree.as_ref().unwrap(), &p, tsv, 0);
+                    match r {
+                        Ok(()) => self.status = "Export complete.".into(),
+                        Err(e) => self.error("Couldn't Export", &e.to_string()),
                     }
                 }
             }
@@ -777,9 +775,7 @@ impl App {
                 Err(e) => {
                     // Fall back to one-by-one to find out which ones failed.
                     for (id, p) in &paths {
-                        if !p.exists() {
-                            done.push(*id);
-                        } else if crate::actions::move_to_trash(std::slice::from_ref(p)).is_ok() {
+                        if !p.exists() || crate::actions::move_to_trash(std::slice::from_ref(p)).is_ok() {
                             done.push(*id);
                         } else {
                             errors.push(format!("\"{}\" can't be moved to the Trash. ({e})", p.display()));
@@ -972,15 +968,14 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         self.update_style(&ctx);
         self.poll_scan(&ctx);
-        if let Some(m) = &mut self.monitor {
-            if let Some(t) = &mut self.tree {
-                if m.apply(t) {
-                    self.rows_dirty = true;
-                    self.tm.dirty = true;
-                    self.fv.dirty = true;
-                    self.ext_rows.clear();
-                }
-            }
+        if let Some(m) = &mut self.monitor
+            && let Some(t) = &mut self.tree
+            && m.apply(t)
+        {
+            self.rows_dirty = true;
+            self.tm.dirty = true;
+            self.fv.dirty = true;
+            self.ext_rows.clear();
         }
         self.handle_drops(&ctx);
         if self.dlg.none_open() && self.confirm.is_none() && self.rename.is_none() {

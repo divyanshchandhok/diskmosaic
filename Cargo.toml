@@ -2,6 +2,7 @@
 name = "diskmosaic"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.95"
 description = "Fast cross-platform disk space analyser with a cushion treemap and direct NTFS MFT scanning"
 license = "MIT"
 authors = ["Divyansh Chandhok"]

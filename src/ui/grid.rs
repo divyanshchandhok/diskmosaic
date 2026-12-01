@@ -172,13 +172,13 @@ impl<'a> Grid<'a> {
                         );
                     }
                     let mut x = rect.left() + 8.0;
-                    for ci in 0..cols.len() {
-                        let w = cols[ci].width;
+                    for (ci, col) in cols.iter().enumerate() {
+                        let w = col.width;
                         let cr = Rect::from_min_size(Pos2::new(x, rect.top()), Vec2::new(w, row_h));
                         let mut cc = CellCtx {
                             painter: painter.with_clip_rect(cr.shrink2(Vec2::new(2.0, 0.0)).intersect(rect)),
                             rect: cr.shrink2(Vec2::new(8.0, 0.0)),
-                            right: cols[ci].right,
+                            right: col.right,
                             pal: *pal,
                             selected,
                         };

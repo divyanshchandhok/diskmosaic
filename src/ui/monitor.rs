@@ -194,7 +194,7 @@ mod tests {
         std::fs::create_dir_all(dir.join("a")).unwrap();
         std::fs::write(dir.join("a/one.bin"), vec![0u8; 100]).unwrap();
         std::fs::write(dir.join("gone.bin"), vec![0u8; 50]).unwrap();
-        let mut t = scan::scan(&[dir.clone()], &Default::default(), Default::default()).tree;
+        let mut t = scan::scan(std::slice::from_ref(&dir), &Default::default(), Default::default()).tree;
         let r = t.roots[0];
         assert_eq!(t.nodes[r as usize].size, 150);
         std::fs::remove_file(dir.join("gone.bin")).unwrap();

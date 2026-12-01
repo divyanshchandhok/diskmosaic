@@ -27,7 +27,7 @@ pub fn default_cols(s: &Settings) -> Vec<Col> {
         .iter()
         .enumerate()
         .map(|(i, t)| {
-            let mut c = Col::new(*t, s.tree_columns.get(i).copied().unwrap_or(w[i]), i >= 2 && i <= 6);
+            let mut c = Col::new(*t, s.tree_columns.get(i).copied().unwrap_or(w[i]), (2..=6).contains(&i));
             if i == 0 {
                 c.min = 220.0;
             }
@@ -170,9 +170,11 @@ pub fn is_expandable(t: &Tree, row: &Row) -> bool {
 
 /// Height of the treemap pane. Hidden in very short windows: the fixed
 /// minimums would otherwise make `clamp` panic (min > max).
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 fn treemap_height(full_h: f32, frac: f32) -> f32 {
     const MIN_TM: f32 = 120.0;
     const MIN_TOP: f32 = 140.0;
+    // Written negated so a NaN height also takes this branch.
     if !(full_h >= MIN_TM + MIN_TOP) || !frac.is_finite() {
         return 0.0;
     }
@@ -302,13 +304,13 @@ fn tree_grid(app: &mut App, ui: &mut Ui) {
     // Chevron hit test: the chevron occupies [indent, indent+16] of column 0.
     let pointer = ui.input(|i| i.pointer.interact_pos());
     let mut chevron_click = None;
-    if let Some((row, _)) = out.clicked {
-        if let (Some(pos), Some((_, resp))) = (pointer, out.rows.iter().find(|(r, _)| *r == row)) {
-            let depth = rows[row].depth as f32;
-            let x0 = resp.rect.left() + 8.0 + 8.0 + depth * 16.0;
-            if pos.x >= x0 - 4.0 && pos.x <= x0 + 16.0 && is_expandable(t, &rows[row]) {
-                chevron_click = Some(row);
-            }
+    if let Some((row, _)) = out.clicked
+        && let (Some(pos), Some((_, resp))) = (pointer, out.rows.iter().find(|(r, _)| *r == row))
+    {
+        let depth = rows[row].depth as f32;
+        let x0 = resp.rect.left() + 8.0 + 8.0 + depth * 16.0;
+        if pos.x >= x0 - 4.0 && pos.x <= x0 + 16.0 && is_expandable(t, &rows[row]) {
+            chevron_click = Some(row);
         }
     }
     let ctx = ui.ctx().clone();
@@ -457,12 +459,12 @@ fn click_select(app: &mut App, row: usize, m: egui::Modifiers) {
     if r.group {
         return;
     }
-    if m.shift {
-        if let Some(a) = app.anchor {
-            let (lo, hi) = if a <= row { (a, row) } else { (row, a) };
-            app.sel = app.rows[lo..=hi.min(app.rows.len() - 1)].iter().filter(|r| !r.group).map(|r| r.node).collect();
-            return;
-        }
+    if m.shift
+        && let Some(a) = app.anchor
+    {
+        let (lo, hi) = if a <= row { (a, row) } else { (row, a) };
+        app.sel = app.rows[lo..=hi.min(app.rows.len() - 1)].iter().filter(|r| !r.group).map(|r| r.node).collect();
+        return;
     }
     if m.command {
         if let Some(p) = app.sel.iter().position(|&x| x == r.node) {
@@ -519,17 +521,15 @@ fn keyboard_nav(app: &mut App, ui: &mut Ui) {
                 target = Some((c + 1).min(n - 1));
             }
         }
-    } else if left {
-        if let Some(c) = cur {
-            let r = app.rows[c];
-            if app.expanded.contains(&r.node) && !r.group {
-                toggle_row(app, c);
-            } else {
-                // Jump to parent row.
-                let d = r.depth;
-                if let Some(p) = (0..c).rev().find(|&i| app.rows[i].depth < d) {
-                    target = Some(p);
-                }
+    } else if left && let Some(c) = cur {
+        let r = app.rows[c];
+        if app.expanded.contains(&r.node) && !r.group {
+            toggle_row(app, c);
+        } else {
+            // Jump to parent row.
+            let d = r.depth;
+            if let Some(p) = (0..c).rev().find(|&i| app.rows[i].depth < d) {
+                target = Some(p);
             }
         }
     }
@@ -538,8 +538,8 @@ fn keyboard_nav(app: &mut App, ui: &mut Ui) {
         if app.rows[ti].group {
             if down || pgdn || end {
                 ti = (ti + 1).min(n - 1);
-            } else if ti > 0 {
-                ti -= 1;
+            } else {
+                ti = ti.saturating_sub(1);
             }
         }
         if !app.rows[ti].group {
@@ -638,11 +638,11 @@ fn ext_panel(app: &mut App, ui: &mut Ui) {
             }
         },
     );
-    if let Some(c) = out.header_clicked {
-        if c > 0 {
-            app.ext_sort = if app.ext_sort.0 == c { (c, !app.ext_sort.1) } else { (c, c >= 3) };
-            sort_ext(app);
-        }
+    if let Some(c) = out.header_clicked
+        && c > 0
+    {
+        app.ext_sort = if app.ext_sort.0 == c { (c, !app.ext_sort.1) } else { (c, c >= 3) };
+        sort_ext(app);
     }
     let ctx = ui.ctx().clone();
     if let Some((row, _)) = out.clicked {

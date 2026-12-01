@@ -109,7 +109,7 @@ pub fn layout(tree: &Tree, roots: &[NodeId], w: u32, h: u32, p: &Params) -> Layo
     if p.show_free && p.free_bytes > 0 {
         top.push((None, p.free_bytes));
     }
-    top.sort_by(|a, b| b.1.cmp(&a.1));
+    top.sort_by_key(|t| std::cmp::Reverse(t.1));
     let total: u64 = top.iter().map(|t| t.1).sum();
     if total == 0 {
         return out;
@@ -306,7 +306,7 @@ pub fn item_color(tree: &Tree, item: &Item, c: &Colors) -> [u8; 3] {
 pub fn render(tree: &Tree, layout: &Layout, c: &Colors) -> Vec<u8> {
     let (w, h) = (layout.width as usize, layout.height as usize);
     let mut buf = vec![0u8; w * h * 4];
-    for px in buf.chunks_exact_mut(4) {
+    for px in buf.as_chunks_mut::<4>().0 {
         px[0] = c.background[0];
         px[1] = c.background[1];
         px[2] = c.background[2];
@@ -330,8 +330,8 @@ pub fn render(tree: &Tree, layout: &Layout, c: &Colors) -> Vec<u8> {
         if y1 <= y0 {
             continue;
         }
-        for b in (y0 / band_h)..=((y1 - 1) / band_h).min(bands - 1) {
-            per_band[b].push(i);
+        for band in &mut per_band[y0 / band_h..=((y1 - 1) / band_h).min(bands - 1)] {
+            band.push(i);
         }
     }
     buf.par_chunks_mut(band_h * w * 4).enumerate().for_each(|(b, chunk)| {

@@ -158,16 +158,16 @@ fn walk(roots: &[PathBuf], opts: &ScanOptions, progress: Arc<Progress>, start: I
     let mut vol = VolumeStats::default();
     let mut seen_vols: HashSet<String> = HashSet::new();
     for r in roots {
-        if let Some(v) = volumes::volume_stats(r) {
-            if seen_vols.insert(v.serial.clone() + &v.label + &v.total.to_string()) {
-                vol.total += v.total;
-                vol.free += v.free;
-                vol.reserved += v.reserved;
-                if vol.label.is_empty() {
-                    vol.label = v.label.clone();
-                    vol.fs_type = v.fs_type.clone();
-                    vol.serial = v.serial.clone();
-                }
+        if let Some(v) = volumes::volume_stats(r)
+            && seen_vols.insert(v.serial.clone() + &v.label + &v.total.to_string())
+        {
+            vol.total += v.total;
+            vol.free += v.free;
+            vol.reserved += v.reserved;
+            if vol.label.is_empty() {
+                vol.label = v.label.clone();
+                vol.fs_type = v.fs_type.clone();
+                vol.serial = v.serial.clone();
             }
         }
     }
@@ -594,7 +594,7 @@ mod tests {
         std::fs::write(dir.join("a.txt"), vec![0u8; 1000]).unwrap();
         std::fs::write(dir.join("sub/b.bin"), vec![0u8; 5000]).unwrap();
         std::fs::write(dir.join("sub/deeper/c.bin"), vec![0u8; 7]).unwrap();
-        let res = scan(&[dir.clone()], &ScanOptions::default(), Arc::new(Progress::default()));
+        let res = scan(std::slice::from_ref(&dir), &ScanOptions::default(), Arc::new(Progress::default()));
         let t = &res.tree;
         let r = t.roots[0];
         assert_eq!(t.nodes[r as usize].size, 6007);
